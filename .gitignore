@@ -1,0 +1,67 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# Backups
+*.zip
+*.bak
+
+# Output/Scratch
+output/
+scratch/
+/test_*.py
+/patch_*.py
+
+.conda/
+.pytest_cache/
+crop_test*.jpg
+shibom_*.jpg
+crop_hd.jpg
+
+# Scratch & Personal Portfolio files
+avatar_b64.txt
+build_clean_portfolio.py
+build_portfolio.py
+dist/
+/index.html
+portrait_*.jpg
+profile.jpg
+resume-classic.html
+*.pdf
+
+# Node & Vercel
+node_modules/
+.vercel/
+.env
+.env.*
+web/.env
+web/.env.*
+package-lock.json
+web/package-lock.json
+
+
+
+
+# Private project history and local study replays
+/ETF internal record.md
+/reports/archive/
+/reports/builders/
+/resume-website/
+.venv/
+
+/research/results/cloud.csv
+/research/results/*.csv.gz
+
+
+!/web/public/MPT_Indian_ETF_Detailed_Report.pdf
+
+!/web/package-lock.json

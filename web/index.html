@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+    <title>ETF Optima — Institutional Indian ETF Portfolio Optimizer</title>
+    <meta name="description"
+        content="Institutional Modern Portfolio Theory engine for 11 major NSE ETF asset classes. Live prices, integer whole-share execution, cash remainder tracking, free vector PDF and Excel model.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="/style.css?v=20261207m">
+    <style>
+        .market-summary {
+          display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem;
+          margin: 0 0 0.55rem; padding: 0 0 0.5rem;
+          border-bottom: 1px solid var(--ft-border-subtle);
+          color: var(--ft-text-muted); font-size: 0.75rem; line-height: 1.35;
+        }
+        .market-summary > div { display: flex; align-items: baseline; gap: 0.4rem; }
+        .market-summary dd { margin: 0; color: var(--ft-navy); font-weight: 600; font-variant-numeric: tabular-nums; }
+        @media (max-width: 560px) {
+          .market-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 0.75rem; }
+          .market-summary > div { display: block; }
+        }
+
+        :root {
+            color-scheme: light; /* Ensures iOS Safari/Chrome forces light native form controls */
+        }
+        /* Mobile-first de-bloated typography clamps */
+        h1.hero-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: clamp(1.45rem, 3.5vw, 2.25rem);
+            line-height: 1.18;
+            letter-spacing: -0.015em;
+            color: var(--ft-navy);
+            margin-bottom: 0.65rem;
+        }
+        h2.section-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: clamp(1.25rem, 2.5vw, 1.7rem);
+            line-height: 1.25;
+            color: var(--ft-navy);
+            margin-bottom: 0.35rem;
+        }
+        .hero-metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            background: var(--ft-paper-card);
+            border: 1px solid var(--ft-border);
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-sm);
+            margin-top: 1.25rem;
+        }
+        @media (max-width: 680px) {
+            .hero-metrics-bar { grid-template-columns: 1fr 1fr; }
+            .h-metric:nth-child(2n) { border-right: none; padding-right: 0; }
+        }
+        .h-metric {
+            border-right: 1px solid var(--ft-border-subtle);
+            padding-right: 8px;
+            min-width: 0;
+        }
+        .h-metric:last-child { border-right: none; }
+        .h-metric-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--ft-text-muted);
+            letter-spacing: 0.05em;
+        }
+        .h-metric-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--ft-navy);
+            font-variant-numeric: tabular-nums;
+        }
+        /* High-contrast amount input */
+        .amount-words-preview {
+            margin-top: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--ft-text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        /* Sleek Sign-In Dialog Modal */
+        dialog#auth-modal {
+            margin: auto;
+            border: 1px solid var(--ft-navy);
+            border-radius: var(--radius-sm);
+            padding: 0;
+            background: #FFFFFF;
+            max-width: 380px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(12, 35, 64, 0.25);
+            transform-origin: center;
+            opacity: 0;
+            transform: scale(0.96);
+            transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out),
+                        overlay 220ms allow-discrete, display 220ms allow-discrete;
+        }
+        dialog#auth-modal[open] {
+            opacity: 1;
+            transform: scale(1);
+        }
+        @starting-style {
+            dialog#auth-modal[open] {
+                opacity: 0;
+                transform: scale(0.96);
+            }
+        }
+        dialog#auth-modal::backdrop {
+            background: rgba(12, 35, 64, 0.45);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            transition: opacity 220ms var(--ease-out),
+                        overlay 220ms allow-discrete, display 220ms allow-discrete;
+        }
+        dialog#auth-modal[open]::backdrop {
+            opacity: 1;
+        }
+        @starting-style {
+            dialog#auth-modal[open]::backdrop {
+                opacity: 0;
+            }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            dialog#auth-modal, dialog#auth-modal[open], dialog#auth-modal::backdrop {
+                transform: none;
+                transition: opacity 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete;
+            }
+            @starting-style {
+                dialog#auth-modal[open] { transform: none; }
+            }
+        }
+        .modal-header {
+            padding: 1rem 1.25rem;
+            background: var(--ft-paper-card);
+            border-bottom: 1px solid var(--ft-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-body {
+            padding: 1.25rem;
+        }
+        .auth-field {
+            margin-bottom: 0.85rem;
+        }
+        .auth-field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--ft-text-muted);
+            margin-bottom: 4px;
+        }
+        .auth-input {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-xs);
+            font-size: 13px;
+            outline: none;
+            color: var(--ft-navy);
+            background: #FFFFFF;
+        }
+        .auth-input:focus { border-color: var(--ft-navy); }
+        .btn-submit-auth {
+            width: 100%;
+            padding: 9px;
+            background: var(--ft-navy);
+            color: #FFFFFF;
+            border: none;
+            border-radius: var(--radius-xs);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease;
+        }
+        .btn-submit-auth:active { transform: scale(0.97); }
+        .btn-signin-nav {
+            background: transparent;
+            color: var(--ft-navy);
+            border: 1px solid var(--ft-navy);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: var(--radius-xs);
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease, color 160ms ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-signin-nav:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-submit-auth:hover { background: var(--primary-hover); }
+            .btn-signin-nav:hover {
+                background: var(--ft-navy);
+                color: #FFFFFF;
+            }
+        }
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 14px 0;
+        }
+        .auth-divider::before, .auth-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--ft-border-subtle);
+        }
+        .auth-divider span {
+            padding: 0 10px;
+            font-size: 11px;
+            color: var(--ft-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .auth-toast {
+            margin-top: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ft-green);
+            text-align: center;
+        }
+        .auth-toast.is-error { color: #990F3D; }
+        .auth-mode-switch {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--ft-text-muted);
+            text-align: center;
+        }
+        #auth-modal [hidden] { display: none !important; }
+        #auth-actions { display: flex; justify-content: space-evenly; flex-wrap: wrap; gap: 6px; }
+        #auth-modal button:disabled { opacity: .55; cursor: wait; }
+        .auth-mode-switch button {
+            padding: 6px 3px;
+            background: none;
+            border: none;
+            color: var(--ft-navy);
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 12px;
+        }
+        .portfolio-save-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--ft-paper-card);
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin: 0.9rem 0 1.1rem;
+        }
+        .portfolio-save-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 240px;
+        }
+        .portfolio-name-input {
+            flex: 1;
+            min-width: 170px;
+            padding: 7px 10px;
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-xs);
+            font-size: 12.5px;
+            background: #FFFFFF;
+            color: var(--ft-navy);
+        }
+        .btn-save-portfolio {
+            background: var(--ft-navy);
+            color: #FFFFFF;
+            border: 1px solid var(--ft-navy);
+            border-radius: var(--radius-xs);
+            padding: 7px 13px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-save-portfolio:hover { opacity: 0.92; }
+        .save-portfolio-status {
+            font-size: 12px;
+            color: var(--ft-text-muted);
+        }
+        .saved-portfolios-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+        .saved-portfolio-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #FFFFFF;
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-xs);
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        .saved-portfolio-chip button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 0;
+        }
+        .saved-load-btn { color: var(--ft-navy); text-decoration: underline; }
+        .saved-del-btn { color: #990F3D; }
+        /* Modern 4-Step Process Rail */
+        .method-rail {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin: 1.25rem 0 2rem;
+        }
+        @media (max-width: 840px) {
+            .method-rail { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 480px) {
+            .method-rail { grid-template-columns: 1fr; }
+        }
+        .method-step-card {
+            background: var(--ft-paper-card);
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-sm);
+            padding: 1.15rem 1rem;
+        }
+        .method-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--ft-claret);
+            background: #FDF0F3;
+            border: 1px solid #F5C6D1;
+            padding: 2px 6px;
+            border-radius: 2px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+        .method-step-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--ft-navy);
+            margin-bottom: 4px;
+        }
+        .method-step-desc {
+            font-size: 12px;
+            color: var(--ft-text-muted);
+            line-height: 1.45;
+        }
+
+        @media (max-width: 640px) {
+            .portfolio-save-controls { min-width: 0; flex-basis: 100%; }
+            .portfolio-name-input { min-width: 0; flex-basis: 100%; }
+            .portfolio-name-input, .auth-input { font-size: 16px; }
+            .amount-words-preview { flex-wrap: wrap; }
+            dialog#auth-modal { margin: auto; max-height: 90dvh; overflow-y: auto; }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- FINANCIAL TIMES EDITORIAL MASTHEAD -->
+    <header>
+        <div class="container">
+            <dl class="market-summary">
+                <div><dt>Market data through</dt><dd id="market-data-through">—</dd></div>
+                <div><dt title="Annualised yield on the RBI 91-day Treasury bill">RBI 91-day T-bill rate</dt><dd id="market-risk-free-rate">—</dd></div>
+            </dl>
+            <div class="header-container">
+                <a href="/" class="logo">ETF Optima</a>
+                <button type="button" class="mobile-menu-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>
+                <nav id="main-navigation" aria-label="Main navigation">
+                    <a href="#calculator">Calculator</a>
+                    <a href="#results">Results</a>
+                    <a href="#how-it-works">Methodology</a>
+                    <a href="#live-market">Live Prices</a>
+                    <a href="/dashboard.html">Live Board</a>
+                    <a href="/compare.html">Compare</a>
+                    <button id="nav-auth-btn" class="btn-signin-nav" onclick="openAuthModal()">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span id="nav-auth-label">Sign In</span>
+                    </button>
+                    <button id="nav-signout-btn" class="btn-signin-nav" style="display:none;border-color:var(--ft-border-subtle);color:var(--ft-text-muted);" onclick="handleSignOut()">Sign Out</button>
+                    <a href="#report-section" class="nav-cta">Get Report</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- HERO (DE-BLOATED) -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <section class="hero">
+            <div class="container hero-content">
+                <div class="badge">NISM RA Series 15 Research Framework</div>
+                <h1 class="hero-title">Institutional Modern Portfolio Theory for Indian ETFs</h1>
+                <p class="subtitle">
+                    Mathematical optimization engine mapping 11 liquid NSE ETF asset classes. Solves quadratic risk-return trade-offs, enforces integer whole-share execution constraints, and calculates unallocated rupee cash remainders.
+                </p>
+                <div class="hero-actions">
+                    <a href="#calculator" class="btn btn-primary btn-cta-modern">
+                        <span class="btn-cta-shimmer"></span>
+                        <span class="btn-cta-text">Open Execution Calculator</span>
+                        <span class="btn-cta-arrow">→</span>
+                    </a>
+                    <a href="/dashboard.html" class="btn btn-secondary">Live Board</a>
+                    <a href="/compare.html" class="btn btn-secondary">Compare Studio</a>
+                </div>
+
+                <div class="hero-metrics-bar">
+                    <div class="h-metric">
+                        <div class="h-metric-label">Hybrid Max Sharpe Return</div>
+                        <div class="h-metric-val" id="hero-ret-val">20.78% <span style="font-size:10px;color:var(--ft-green);">14.67% excess</span></div>
+                    </div>
+                    <div class="h-metric">
+                        <div class="h-metric-label">Hybrid Volatility</div>
+                        <div class="h-metric-val" id="hero-vol-val">12.73% <span style="font-size:10px;color:var(--ft-navy-soft);">σ</span></div>
+                    </div>
+                    <div class="h-metric">
+                        <div class="h-metric-label">Sharpe Ratio</div>
+                        <div class="h-metric-val" id="hero-sharpe-val">1.0986 <span style="font-size:10px;color:var(--ft-gold);">★ Opt</span></div>
+                    </div>
+                    <div class="h-metric">
+                        <div class="h-metric-label">95% Daily CVaR</div>
+                        <div class="h-metric-val" id="hero-cvar-val">-2.16% <span style="font-size:10px;color:var(--ft-claret);">Tail Risk</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- LIVE MARKET PRICES -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <section id="live-market" class="live-market-section">
+            <div class="container">
+                <h2 class="section-title">Live Market Prices</h2>
+                <p class="section-desc">Real-time NSE ETF prices fetched directly via live market data feed.</p>
+                <div id="price-grid" class="price-grid-layout">
+                    <div class="price-skeleton"></div>
+                    <div class="price-skeleton"></div>
+                    <div class="price-skeleton"></div>
+                    <div class="price-skeleton"></div>
+                    <div class="price-skeleton"></div>
+                </div>
+                <p class="price-disclaimer">⏱ NSE quotes via Yahoo Finance. Reference prices are marked. Calculator prices follow the model snapshot.</p>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- METHODOLOGY & HOW IT WORKS (DE-BLOATED PROCESS RAIL) -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <section id="how-it-works" class="how-section">
+            <div class="container">
+                <h2 class="section-title">How Your Allocation Is Calculated</h2>
+                <p class="section-desc">Three transparent quantitative stages turning real market history into actionable Demat orders.</p>
+
+                <div class="pipeline-stepper">
+                    <div class="pipeline-step">
+                        <div class="step-badge">STAGE 01</div>
+                        <h3 class="step-title">Signal Capture</h3>
+                        <p class="step-summary">We monitor 7+ years of daily closing prices for 11 major Indian ETF asset classes directly from the National Stock Exchange (NSE).</p>
+                        <div class="step-meta">Over 1,750 trading days · Split &amp; dividend adjusted</div>
+                    </div>
+
+                    <div class="pipeline-connector">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+
+                    <div class="pipeline-step">
+                        <div class="step-badge">STAGE 02</div>
+                        <h3 class="step-title">Hybrid EWMA + Risk Balancing</h3>
+                        <p class="step-summary">Blends 65% multi-year structural history with 35% rolling EWMA returns &amp; fixed 15% shrinkage of long-term off-diagonal covariances.</p>
+                        <div class="step-meta">65% LT Anchor + 35% EWMA · 45% Concentration Cap</div>
+                    </div>
+
+                    <div class="pipeline-connector">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+
+                    <div class="pipeline-step">
+                        <div class="step-badge">STAGE 03</div>
+                        <h3 class="step-title">Whole-Share Demat Execution</h3>
+                        <p class="step-summary">Indian brokers (Zerodha, Groww) don't allow fractional shares. We floor weights into exact whole units and track unallocated cash change.</p>
+                        <div class="step-meta">Demat Whole-Share Orders · Zero Fractional Cash Drift</div>
+                    </div>
+                </div>
+
+                <!-- Sharpe ratio explainer -->
+                <div class="explainer-card glass-card">
+                    <h3 style="font-family:'Newsreader',serif;font-size:1.15rem;font-weight:700;color:var(--ft-navy);margin-bottom:0.4rem;">Sharpe Ratio Risk-Efficiency Comparison</h3>
+                    <p style="font-size:13px;color:var(--ft-text-muted);margin-bottom:1rem;">
+                        The Sharpe Ratio quantifies excess return per unit of volatility relative to the risk-free rate (<span id="sharpe-rf-note">6.11% p.a. RBI 91D T-Bill</span>). Higher values indicate superior risk efficiency.
+                    </p>
+                    <div class="sharpe-visual" id="sharpe-bars-visual">
+                        <div class="sharpe-bar">
+                            <span class="sharpe-label">Equal Weight (Naive)</span>
+                            <div class="bar-track">
+                                <div class="bar-fill bar-grey" id="sharpe-eq-fill" style="width: 40.0%">0.4806</div>
+                            </div>
+                        </div>
+                        <div class="sharpe-bar">
+                            <span class="sharpe-label">Min Volatility (Defensive)</span>
+                            <div class="bar-track">
+                                <div class="bar-fill bar-blue" id="sharpe-mv-fill" style="width: 8.0%">-0.4848</div>
+                            </div>
+                        </div>
+                        <div class="sharpe-bar">
+                            <span class="sharpe-label">Max Sharpe (Optimal ★)</span>
+                            <div class="bar-track">
+                                <div class="bar-fill bar-gold" id="sharpe-sh-fill" style="width: 91.5%">1.0986</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="sharpe-note">* Bar length represents live hybrid risk-adjusted efficiency score (65% 7-Yr Anchor + 35% 126d EWMA).</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- INVESTMENT CALCULATOR (DEMAT WHOLE-SHARE DEPTH) -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <section id="calculator" class="calculator-section">
+            <div class="container">
+                <h2 class="section-title">Demat Execution Console</h2>
+                <p class="section-desc">Enter your investment capital to calculate whole shares, invested rupees, and cash remainders.</p>
+
+                <div class="calculator-wrapper glass-card">
+                    <div class="calc-input-area">
+                        <label for="invest-amount" class="calc-label">My Investment Capital (INR)</label>
+                        <div class="input-row">
+                            <span class="rupee-sign">₹</span>
+                            <input type="number" id="invest-amount" class="calc-input" value="100000" min="5000" max="1000000"
+                                step="1" inputmode="numeric" placeholder="1,00,000">
+                        </div>
+
+                        <!-- Smooth range slider synced with input -->
+                        <div class="slider-wrapper">
+                            <input type="range" id="invest-slider" min="5000" max="1000000" step="1" value="100000" class="ft-slider">
+                            <div class="slider-ticks">
+                                <span>₹5K</span>
+                                <span>₹2.5L</span>
+                                <span>₹5L</span>
+                                <span>₹7.5L</span>
+                                <span>₹10L</span>
+                            </div>
+                        </div>
+
+                        <div class="amount-words-preview">
+                            <span id="amount-in-words" style="color:var(--ft-navy);font-weight:700;">₹ 1,00,000 · One Lakh Rupees</span>
+                            <span class="zero-drift-badge">Whole-Share Orders Active</span>
+                        </div>
+                        <div class="quick-amounts" style="margin-top:0.75rem;">
+                            <span class="qa-label">Quick select:</span>
+                            <button class="qa-btn" onclick="setAmount(10000)">₹10K</button>
+                            <button class="qa-btn" onclick="setAmount(50000)">₹50K</button>
+                            <button class="qa-btn" onclick="setAmount(100000)">₹1 Lakh</button>
+                            <button class="qa-btn" onclick="setAmount(250000)">₹2.5 Lakh</button>
+                            <button class="qa-btn" onclick="setAmount(500000)">₹5 Lakh</button>
+                            <button class="qa-btn" onclick="setAmount(1000000)">₹10 Lakh</button>
+                        </div>
+                    </div>
+
+                    <p id="calc-coverage" class="proj-note"></p><p id="amount-error" role="alert"></p><p id="saved-targets" hidden>Using saved weights at current prices. <button type="button" id="reset-targets" class="qa-btn">Use current model</button></p>
+                    <div class="strategy-tabs">
+                        <button class="tab-btn active" id="tab-maxsharpe" onclick="switchTab('maxsharpe')">Max Sharpe (Optimal)</button>
+                        <button class="tab-btn" id="tab-minvol" onclick="switchTab('minvol')">Min Volatility</button>
+                        <button class="tab-btn" id="tab-equal" onclick="switchTab('equal')">Equal Weight</button>
+                    </div>
+
+                    <div class="portfolio-save-bar">
+                        <div class="portfolio-save-controls">
+                            <input type="text" id="save-portfolio-name" class="portfolio-name-input" placeholder="Name this portfolio (e.g. Core Retirement)" maxlength="80">
+                            <button id="save-portfolio-btn" class="btn-save-portfolio" onclick="saveCurrentPortfolio()">Save Portfolio</button>
+                        </div>
+                        <span id="save-portfolio-status" class="save-portfolio-status">Sign in to save &amp; reload portfolios in Neon Postgres.</span>
+                    </div>
+                    <div id="saved-portfolios-list" class="saved-portfolios-strip" style="display:none;"></div>
+
+                    <!-- MAX SHARPE ALLOCATION -->
+                    <div id="alloc-maxsharpe" class="alloc-panel active">
+                        <div id="kpi-container-maxsharpe"></div>
+
+                        <div class="alloc-description">
+                            <p><strong>Strategic Thesis:</strong> Maximizes estimated excess return per unit of portfolio volatility, with up to 45% in one ETF.</p>
+                        </div>
+
+                        <div class="alloc-breakdown">
+                            <h4 style="font-family:'Newsreader',serif;font-size:1.1rem;font-weight:700;color:var(--ft-navy);margin-bottom:0.6rem;">Target Asset Distribution</h4>
+                            <div id="stack-bar-maxsharpe"></div>
+                        </div>
+
+                        <!-- Demat Whole-Share Execution Matrix & Telemetry -->
+                        <div id="execution-schedule-maxsharpe"></div>
+
+                        <div class="projections-section">
+                            <h4>Constant-Return Scenarios (1 to 15 Years)</h4>
+                            <p class="proj-note" id="proj-note-maxsharpe"></p>
+                            <div class="proj-grid" id="proj-maxsharpe"></div>
+                        </div>
+
+                        <div class="alloc-bars-section">
+                            <h4>Detailed Allocation Breakdown (Actual Executed vs Target)</h4>
+                            <div class="alloc-bars" id="bars-maxsharpe"></div>
+                        </div>
+                    </div>
+
+                    <!-- MIN VOLATILITY ALLOCATION -->
+                    <div id="alloc-minvol" class="alloc-panel">
+                        <div id="kpi-container-minvol"></div>
+
+                        <div class="alloc-description">
+                            <p><strong>Strategic Thesis:</strong> Capital preservation priority. Anchors capital in sovereign debt (G-Sec 10Yr) and money-market instruments (LiquidBees) with fixed shrinkage and exponentially weighted covariance.</p>
+                        </div>
+
+                        <div class="alloc-breakdown">
+                            <h4 style="font-family:'Newsreader',serif;font-size:1.1rem;font-weight:700;color:var(--ft-navy);margin-bottom:0.6rem;">Target Asset Distribution</h4>
+                            <div id="stack-bar-minvol"></div>
+                        </div>
+
+                        <!-- Demat Whole-Share Execution Matrix & Telemetry -->
+                        <div id="execution-schedule-minvol"></div>
+
+                        <div class="projections-section">
+                            <h4>Constant-Return Scenarios (1 to 15 Years)</h4>
+                            <p class="proj-note" id="proj-note-minvol"></p>
+                            <div class="proj-grid" id="proj-minvol"></div>
+                        </div>
+
+                        <div class="alloc-bars-section">
+                            <h4>Detailed Allocation Breakdown (Actual Executed vs Target)</h4>
+                            <div class="alloc-bars" id="bars-minvol"></div>
+                        </div>
+                    </div>
+
+                    <!-- EQUAL WEIGHT ALLOCATION -->
+                    <div id="alloc-equal" class="alloc-panel">
+                        <div id="kpi-container-equal"></div>
+
+                        <div class="alloc-description">
+                            <p><strong>Strategic Thesis:</strong> Naive 1/N allocation evenly split across all 11 liquid instruments. Serves as our empirical benchmark against algorithmic Hybrid portfolio selection.</p>
+                        </div>
+
+                        <div class="alloc-breakdown">
+                            <h4 style="font-family:'Newsreader',serif;font-size:1.1rem;font-weight:700;color:var(--ft-navy);margin-bottom:0.6rem;">Target Asset Distribution</h4>
+                            <div id="stack-bar-equal"></div>
+                        </div>
+
+                        <!-- Demat Whole-Share Execution Matrix & Telemetry -->
+                        <div id="execution-schedule-equal"></div>
+
+                        <div class="projections-section">
+                            <h4>Constant-Return Scenarios (1 to 15 Years)</h4>
+                            <p class="proj-note" id="proj-note-equal"></p>
+                            <div class="proj-grid" id="proj-equal"></div>
+                        </div>
+
+                        <div class="alloc-bars-section">
+                            <h4>Detailed Allocation Breakdown (Actual Executed vs Target)</h4>
+                            <div class="alloc-bars" id="bars-equal"></div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- PORTFOLIO RESULTS (HEAD-TO-HEAD) -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <section id="results" class="results-section">
+            <div class="container">
+                <h2 class="section-title">Optimal Portfolio Configurations</h2>
+                <p class="section-desc">Comparing the three quantitative strategies side by side.</p>
+
+                <div class="cards-grid" id="results-cards">
+                    <!-- MAX SHARPE -->
+                    <div class="glass-card premium-card reveal">
+                        <div class="card-header">
+                            <div>
+                                <h3 style="font-family:'Newsreader',serif;font-size:1.25rem;font-weight:700;">Max Sharpe Portfolio</h3>
+                                <span class="card-badge badge-gold">Highest modeled Sharpe</span>
+                            </div>
+                        </div>
+                        <div class="metrics">
+                            <div class="metric">
+                                <span class="label">Expected Return</span>
+                                <span class="value text-green">19.44%</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Volatility (Risk)</span>
+                                <span class="value">13.02%</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Sharpe Ratio</span>
+                                <span class="value text-gold">0.9631</span>
+                            </div>
+                        </div>
+                        <div class="allocation">
+                            <h4 style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ft-text-muted);margin-bottom:6px;">Target Weights</h4>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-gold"></span>GoldBees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">25.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot" style="background:#00665E"></span>Mid150Bees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">25.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot" style="background:#4A3E72"></span>Nasdaq100</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">25.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-red"></span>JuniorBees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">15.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-blue"></span>NiftyBees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">10.0%</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MIN VOLATILITY -->
+                    <div class="glass-card reveal">
+                        <div class="card-header">
+                            <div>
+                                <h3 style="font-family:'Newsreader',serif;font-size:1.25rem;font-weight:700;">Min Volatility Portfolio</h3>
+                                <span class="card-badge badge-blue">Capital Defense</span>
+                            </div>
+                        </div>
+                        <div class="metrics">
+                            <div class="metric">
+                                <span class="label">Expected Return</span>
+                                <span class="value text-green">8.21%</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Volatility (Risk)</span>
+                                <span class="value text-blue">5.20%</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Sharpe Ratio</span>
+                                <span class="value">0.6512</span>
+                            </div>
+                        </div>
+                        <div class="allocation">
+                            <h4 style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ft-text-muted);margin-bottom:6px;">Target Weights</h4>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-purple"></span>LiquidBees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">45.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot" style="background:#B83280"></span>GSec10Yr</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">30.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-gold"></span>GoldBees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">15.0%</span></div>
+                            </div>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-blue"></span>NiftyBees</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">10.0%</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- EQUAL WEIGHT -->
+                    <div class="glass-card reveal">
+                        <div class="card-header">
+                            <div>
+                                <h3 style="font-family:'Newsreader',serif;font-size:1.25rem;font-weight:700;">Equal Weight (Benchmark)</h3>
+                                <span class="card-badge badge-grey">Naive 1/N Benchmark</span>
+                            </div>
+                        </div>
+                        <div class="metrics">
+                            <div class="metric">
+                                <span class="label">Expected Return</span>
+                                <span class="value text-green">14.20%</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Volatility (Risk)</span>
+                                <span class="value">11.50%</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Sharpe Ratio</span>
+                                <span class="value">0.7300</span>
+                            </div>
+                        </div>
+                        <div class="allocation">
+                            <h4 style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ft-text-muted);margin-bottom:6px;">Target Weights</h4>
+                            <div class="alloc-row">
+                                <div class="alloc-info"><span class="dot dot-blue"></span>11 NSE Assets Balanced</div>
+                                <div class="alloc-right"><span style="font-family:'JetBrains Mono';font-weight:700;">9.09% Each</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- REPORT & DOWNLOAD SECTION -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <section id="report-section" class="report-section">
+            <div class="container">
+                <div class="report-card glass-card">
+                    <div class="report-content">
+                        <div>
+                            <h2 class="section-title">Institutional Report &amp; Data Model Downloads</h2>
+                            <p style="font-size:13.5px;color:var(--ft-text-muted);margin-bottom:1rem;">Both files use your calculator selection, including estimated share counts and remaining cash.</p>
+                            <p id="report-selection" style="font-weight:600;margin-bottom:1rem"></p>
+                            <ul class="report-features">
+                                <li>Target weights and whole-share purchases</li>
+                                <li>Risk, correlations and historical stress tests</li>
+                                <li>Optimization formulas, Monte Carlo, drawdowns and glossary</li>
+                                <li>Constant-return scenarios through year 15</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="report-cta" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                        <a id="generate-btn" href="#report-section" class="btn btn-primary" onclick="showGenerating(event)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Download Portfolio PDF (14 pages)
+                        </a>
+                        <a href="#" class="btn btn-secondary" id="excel-btn" onclick="downloadExcel(event)">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Download Excel Model (.xlsx)
+                        </a>
+
+                        <div id="generating-msg" class="generating-msg" style="display:none;flex-basis:100%;margin-top:6px;">
+                            <span role="status"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- SIGN-IN DIALOG MODAL (GOOGLE & EMAIL AUTH) -->
+    <dialog id="auth-modal" aria-labelledby="auth-modal-title">
+        <div class="modal-header">
+            <h3 id="auth-modal-title" style="font-family:'Newsreader',serif;font-size:1.15rem;font-weight:700;color:var(--ft-navy);">Sign In to ETF Optima</h3>
+            <button aria-label="Close account dialog" onclick="document.getElementById('auth-modal').close()" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--ft-navy);">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p style="font-size:12.5px;color:var(--ft-text-muted);margin-bottom:14px;">Save your portfolios and access them across devices.</p>
+
+            <!-- Google Sign-In Button -->
+            <button id="google-signin-btn" class="btn-google-signin" onclick="handleGoogleSignIn()">
+                <svg width="18" height="18" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.04h3.88c2.27-2.09 3.665-5.17 3.665-9.14z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.04c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.13C3.25 21.31 7.31 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28V6.59H1.27C.46 8.21 0 10.05 0 12s.46 3.79 1.27 5.41l4.01-3.13z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.69 1.27 6.59l4.01 3.13c.95-2.83 3.6-4.97 6.72-4.97z"/>
+                </svg>
+                Continue with Google
+            </button>
+
+            <div class="auth-divider">
+                <span>or continue with email</span>
+            </div>
+
+            <form id="email-auth-form" onsubmit="event.preventDefault(); handleEmailAuth()">
+            <div class="auth-field" id="auth-name-field" style="display:none;">
+                <label for="auth-name-input">Full name (optional)</label>
+                <input type="text" id="auth-name-input" class="auth-input" autocomplete="name" placeholder="Your name">
+            </div>
+            <div class="auth-field">
+                <label for="auth-email-input">Email</label>
+                <input type="email" id="auth-email-input" required autocomplete="email" class="auth-input" placeholder="you@example.com">
+            </div>
+            <div class="auth-field" id="auth-code-field" hidden>
+                <label for="auth-code-input">Email code</label>
+                <input id="auth-code-input" class="auth-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{4,10}" maxlength="10" disabled>
+            </div>
+            <div class="auth-field" id="auth-password-field">
+                <label for="auth-password-input">Password</label>
+                <input type="password" id="auth-password-input" required autocomplete="current-password" class="auth-input" placeholder="Your password">
+            </div>
+            <button id="auth-submit-btn" class="btn-submit-auth" type="submit">Sign In</button>
+            </form>
+            <div class="auth-mode-switch" id="auth-actions">
+                <button type="button" id="auth-forgot">Forgot password?</button>
+                <button type="button" id="auth-resend">Resend verification</button>
+            </div>
+            <div class="auth-mode-switch">
+                <span id="auth-mode-prompt">New user?</span>
+                <button type="button" id="auth-mode-toggle" onclick="toggleAuthMode()">Create free account</button>
+            </div>
+            <div id="auth-toast" role="status" class="auth-toast" style="display:none;"></div>
+        </div>
+    </dialog>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <div class="logo">ETF Optima</div>
+                <p>Modern Portfolio Theory for Indian Exchange-Traded Funds.<br>NISM Research Analyst RA Series 15 Quantitative Project.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Terminal Views</h4>
+                <a href="/dashboard.html">Live Market Dashboard</a>
+                <a href="/compare.html">Strategy Compare Studio</a>
+                <a href="#calculator">Execution Calculator</a>
+                <a href="#how-it-works">Methodology Architecture</a>
+                <a href="#report-section">Portfolio report</a>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <p>We count page views, visits and signed-in activity for 30 days using a temporary tab ID and hashed account IDs. Page tracking respects Do Not Track and Global Privacy Control.</p>
+                <p>Educational and analytical research purposes only. Not investment advice. SEBI RA Series 15 reference project.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module" src="/main.js"></script>
+    <script type="module" src="/src/traffic.js"></script>
+</body>
+</html>

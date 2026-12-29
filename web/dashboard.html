@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+    <title>ETF Optima — Financial Times Live Market Dashboard</title>
+    <meta name="description" content="Real-time Indian ETF price dashboard with live charts, portfolio tracker, and quantitative analytics.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="/style.css?v=20261207m">
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background-color: var(--ft-paper);
+            color: var(--ft-navy);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .dash-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1.25rem 2rem;
+            background: var(--ft-paper);
+            border-bottom: 2px solid var(--ft-navy);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .dash-header .logo {
+            font-family: 'Newsreader', serif;
+            font-size: 1.45rem; font-weight: 800; color: var(--ft-navy);
+            text-decoration: none; letter-spacing: -0.02em;
+        }
+        .dash-header nav a {
+            color: var(--ft-navy-soft); text-decoration: none;
+            margin-left: 1.5rem; font-size: 0.88rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.04em;
+            padding-bottom: 3px; border-bottom: 2px solid transparent;
+            transition: color 180ms ease, border-color 180ms ease;
+        }
+        .dash-header nav a.active {
+            color: var(--ft-navy);
+            border-bottom-color: var(--ft-navy);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .dash-header nav a:hover {
+                color: var(--ft-navy);
+                border-bottom-color: var(--ft-navy);
+            }
+        }
+        @media (max-width: 900px) {
+            header.dash-header { position: static; padding: 0.75rem 1rem !important; flex-wrap: wrap; gap: 8px; }
+            .dash-header nav { display: flex; flex-wrap: wrap; gap: 8px 12px !important; align-items: center; width: 100%; }
+            .dash-header nav a { margin-left: 0; font-size: 0.72rem !important; display: inline-block !important; white-space: nowrap; }
+
+            .dash-top-title { flex-basis: 100% !important; min-width: 0; }
+        }
+
+        .dash-main {
+            max-width: 1400px; margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* ── Ticker Tape ── */
+        .ticker-tape {
+            background: var(--ft-paper-card);
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-sm); overflow: hidden;
+            padding: 0.65rem 0; margin-bottom: 1.5rem;
+            position: relative;
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+        }
+        .ticker-inner {
+            display: flex; width: max-content;
+            animation: ticker 36s linear infinite;
+            will-change: transform;
+            white-space: nowrap;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .ticker-tape:hover .ticker-inner { animation-play-state: paused; }
+        }
+        @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .ticker-item {
+            display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.82rem;
+            padding-right: 2.75rem; flex-shrink: 0;
+            font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;
+        }
+        .ticker-name { font-weight: 700; color: var(--ft-navy); }
+        .ticker-price { color: var(--ft-navy-soft); font-weight: 600; }
+        .ticker-up   { color: var(--ft-green); font-weight: 700; }
+        .ticker-down { color: var(--ft-claret); font-weight: 700; }
+
+        /* ── Period Selector Controls ── */
+        .period-btns {
+            display: flex; gap: 0.45rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+            align-items: center;
+        }
+        .period-btns h2 {
+            flex: 1; font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.6rem; color: var(--ft-navy); margin: 0; font-weight: 800;
+        }
+        .p-btn {
+            padding: 0.4rem 0.9rem;
+            border: 1px solid var(--ft-border);
+            border-radius: 3px; background: var(--ft-paper-card);
+            color: var(--ft-navy); font-size: 0.8rem; font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            cursor: pointer;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+            user-select: none; -webkit-user-select: none;
+        }
+        .p-btn:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) {
+            .p-btn:hover { background: #EBDCCD; border-color: var(--ft-navy); }
+        }
+        .p-btn.active {
+            background: var(--ft-navy); border-color: var(--ft-navy);
+            color: var(--ft-paper); font-weight: 800;
+        }
+
+        /* ── Grid Layouts ── */
+        .dash-grid-top {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .dash-grid-mid {
+            display: grid;
+            grid-template-columns: 2.2fr 1fr;
+            gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .dash-grid-bot {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 1rem;
+        }
+        @media (max-width: 1100px) {
+            .dash-grid-mid { grid-template-columns: 1fr; }
+            .dash-grid-bot { grid-template-columns: 1fr; }
+        }
+
+        /* ── FT Institutional Widget Card ── */
+        .widget {
+            min-width: 0;
+            background: var(--ft-paper-card);
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-sm); padding: 1.35rem 1.5rem;
+            box-shadow: 0 2px 6px rgba(12, 35, 64, 0.04);
+            transition: border-color 160ms ease;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .widget:hover { border-color: var(--ft-navy); }
+        }
+        .widget-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.15rem; font-weight: 700;
+            color: var(--ft-navy); margin-bottom: 0.85rem;
+            display: flex; align-items: center;
+        }
+        .chart-caption { color: var(--ft-text-muted); font-size: 0.8rem; margin: 0 0 0.65rem; }
+        .market-events { margin-bottom: 1.5rem; }
+        .market-events ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+        .market-events li + li { border-top: 1px solid var(--ft-border-subtle); padding-top: 0.85rem; }
+        .market-events time { display: block; color: var(--ft-text-muted); font-size: 0.78rem; }
+        .market-events p { margin: 0.15rem 0 0; }
+
+        /* ── Live KPI Card ── */
+        .kpi-card { position: relative; overflow: hidden; background: var(--ft-paper-elevated); }
+        .kpi-ticker {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem; color: var(--ft-navy); font-weight: 700; margin-bottom: 0.2rem;
+        }
+        .kpi-name { font-size: 0.82rem; color: var(--ft-text-muted); margin-bottom: 0.4rem; font-weight: 500; }
+        .kpi-price {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.9rem; font-weight: 800; color: var(--ft-navy); line-height: 1; margin-bottom: 0.35rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .kpi-change {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums;
+        }
+        .kpi-change.up   { color: var(--ft-green); }
+        .kpi-change.down { color: var(--ft-claret); }
+        .kpi-stats {
+            display: flex; gap: 0.75rem; margin-top: 0.75rem;
+            padding-top: 0.75rem; border-top: 1px solid var(--ft-border-subtle);
+        }
+        .kpi-stat-item { flex: 1; }
+        .kpi-stat-label {
+            font-size: 0.68rem; color: var(--ft-text-muted); text-transform: uppercase; font-weight: 700;
+        }
+        .kpi-stat-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem; font-weight: 700; color: var(--ft-navy);
+            font-variant-numeric: tabular-nums;
+        }
+        .kpi-sparkline { margin-top: 0.5rem; height: 42px; }
+        .kpi-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            position: absolute; top: 1.2rem; right: 1.4rem;
+        }
+
+        /* ── Chart Container ── */
+        .chart-wrap { position: relative; height: 350px; }
+        .chart-wrap.tall { height: 420px; }
+        .chart-wrap.short { height: 230px; }
+        @media (max-width: 760px) {
+            .chart-wrap.short { height: 320px; }
+        }
+        .chart-legend {
+            display: flex; flex-wrap: wrap; gap: 0.5rem;
+            margin-bottom: 0.85rem;
+        }
+        .legend-item {
+            display: flex; align-items: center; gap: 0.4rem;
+            font-size: 0.78rem; color: var(--ft-navy);
+            cursor: pointer; padding: 0.2rem 0.5rem;
+            border-radius: 3px; border: 1px solid var(--ft-border-subtle);
+            background: var(--ft-paper-elevated);
+            font-weight: 600;
+            transition: transform 120ms var(--ease-out), border-color 160ms ease, background-color 160ms ease;
+            user-select: none; -webkit-user-select: none;
+        }
+        .legend-item:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) {
+            .legend-item:hover { border-color: var(--ft-navy); background: #FAF0E6; }
+        }
+        .legend-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+        /* ── Stats Table ── */
+        .stats-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .stats-table th {
+            text-align: left; padding: 0.6rem 0.75rem;
+            font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em;
+            color: var(--ft-navy); border-bottom: 1.5px solid var(--ft-navy);
+            font-weight: 700; background: var(--ft-paper);
+        }
+        .stats-table td {
+            padding: 0.65rem 0.75rem; color: var(--ft-navy); vertical-align: middle;
+            border-bottom: 1px solid var(--ft-border-subtle);
+        }
+        .stats-table tr:hover td { background: #FFFBF6; }
+        .stats-table td.num, .stats-table th.num {
+            text-align: right;
+            font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;
+        }
+        .etf-dot-sm {
+            display: inline-block; width: 8px; height: 8px; border-radius: 2px;
+            margin-right: 6px; flex-shrink: 0;
+        }
+        td.up   { color: var(--ft-green); font-weight: 700; }
+        td.down { color: var(--ft-claret); font-weight: 700; }
+
+        /* ── Portfolio Allocation Bar ── */
+        .port-alloc { margin-top: 0.6rem; }
+        .port-alloc-row {
+            display: flex; align-items: center; gap: 0.6rem;
+            margin-bottom: 0.55rem; font-size: 0.82rem;
+        }
+        .port-alloc-name {
+            width: 100px; color: var(--ft-navy); font-size: 0.8rem; font-weight: 600;
+        }
+        .port-alloc-track {
+            flex: 1; height: 10px; background: #E8DCCF;
+            border-radius: 2px; overflow: hidden; border: 1px solid var(--ft-border);
+        }
+        .port-alloc-fill {
+            width: 100%; height: 100%; border-radius: 2px;
+            transform-origin: left center;
+            transition: transform 220ms var(--ease-out);
+        }
+        .port-alloc-pct {
+            width: 45px; text-align: right; color: var(--ft-navy); font-size: 0.8rem;
+            font-family: 'JetBrains Mono', monospace; font-weight: 700; font-variant-numeric: tabular-nums;
+        }
+        .port-tab-btns { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
+        .port-tab {
+            flex: 1; padding: 0.45rem;
+            border: 1px solid var(--ft-border);
+            border-radius: 3px; background: var(--ft-paper-elevated);
+            color: var(--ft-navy-soft); font-size: 0.78rem; font-weight: 700;
+            cursor: pointer; text-align: center;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+            user-select: none; -webkit-user-select: none;
+        }
+        .port-tab:active { transform: scale(0.97); }
+        .port-tab.active {
+            background: var(--ft-navy); border-color: var(--ft-navy); color: var(--ft-paper);
+        }
+
+        /* ── Market Breadth ── */
+        #breadth-widget { container-type: inline-size; }
+        .breadth-etfs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+            gap: 0.4rem 0.8rem;
+            margin-top: 0.8rem;
+        }
+        @container (max-width: 28rem) {
+            #breadth-widget .breadth-wrap { flex-direction: column; align-items: stretch; gap: 1rem; }
+            #breadth-widget .breadth-stats { text-align: left; }
+        }
+        .breadth-wrap { display: flex; align-items: center; gap: 1.5rem; }
+        .breadth-bar-wrap { flex: 1; }
+        .breadth-bar {
+            height: 14px; border-radius: 3px; overflow: hidden;
+            display: flex; margin-bottom: 0.5rem; border: 1px solid var(--ft-border);
+        }
+        .breadth-green { background: var(--ft-green); }
+        .breadth-red   { background: var(--ft-claret); }
+        .breadth-labels {
+            display: flex; justify-content: space-between; font-size: 0.75rem;
+            font-family: 'JetBrains Mono', monospace; font-weight: 700;
+        }
+        .breadth-up-lbl   { color: var(--ft-green); }
+        .breadth-down-lbl { color: var(--ft-claret); }
+        .breadth-stats { text-align: center; }
+        .breadth-big {
+            font-family: 'Newsreader', serif;
+            font-size: 2.6rem; font-weight: 800; line-height: 1;
+        }
+        .breadth-sub { font-size: 0.75rem; color: var(--ft-text-muted); margin-top: 0.2rem; font-weight: 600; text-transform: uppercase; }
+
+        /* ── Loading / Status ── */
+        .dash-loading {
+            display: flex; align-items: center; justify-content: center;
+            height: 200px; color: var(--ft-text-muted);
+            flex-direction: column; gap: 1rem;
+        }
+        .dash-spinner {
+            width: 32px; height: 32px;
+            border: 3px solid var(--ft-border);
+            border-top-color: var(--ft-navy);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .refresh-badge {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-size: 0.72rem; color: var(--ft-text-muted);
+            border: 1px solid var(--ft-border);
+            border-radius: 3px; padding: 0.3rem 0.75rem;
+            background: var(--ft-paper-card);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .refresh-dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--ft-green);
+        }
+        .refresh-btn {
+            background: var(--ft-paper-card); border: 1px solid var(--ft-border);
+            border-radius: 3px; padding: 0.35rem 0.85rem;
+            color: var(--ft-navy); font-size: 0.78rem; font-weight: 700;
+            cursor: pointer; margin-left: 0.5rem;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease, border-color 160ms ease;
+        }
+        .refresh-btn:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) {
+            .refresh-btn:hover { background: #EBDCCD; border-color: var(--ft-navy); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .ticker-tape { overflow-x: auto; }
+            .ticker-inner { animation: none !important; }
+            .p-btn:active, .port-tab:active, .refresh-btn:active, .legend-item:active { transform: none; }
+            .port-alloc-fill { transition: none; }
+        }
+
+        .market-status {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            font-size: 0.75rem; font-weight: 700;
+            padding: 0.25rem 0.75rem; border-radius: 3px;
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .ms-open  { background: var(--ft-green-bg); color: var(--ft-green); border: 1px solid var(--ft-green); }
+        .ms-closed{ background: var(--ft-claret-bg); color: var(--ft-claret); border: 1px solid var(--ft-claret); }
+        .ms-dot   { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        @media (max-width: 760px) {
+            .dash-main { padding: 1.25rem 1rem 3rem; }
+            .dash-grid-mid, .dash-grid-bot { grid-template-columns: minmax(0, 1fr); }
+            .widget { padding: 1rem; }
+            .chart-wrap canvas { max-width: 100%; }
+            .chart-wrap { min-width: 0; width: 100%; }
+            .stats-table { display: block; }
+            .stats-table thead {
+                position: absolute; width: 1px; height: 1px;
+                overflow: hidden; clip-path: inset(50%);
+            }
+            .stats-table tbody { display: block; }
+            .stats-table tbody tr {
+                display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .65rem .4rem; padding: .85rem 0;
+                border-bottom: 1px solid var(--ft-border);
+            }
+            .stats-table tbody td {
+                display: block; padding: 0; border: 0; text-align: left;
+                overflow-wrap: anywhere;
+            }
+            .stats-table tbody td:first-child { grid-column: 1 / -1; }
+            .stats-table td[data-label]::before {
+                content: attr(data-label); display: block; margin-bottom: .2rem;
+                font: 600 .72rem/1.3 'Inter', sans-serif; color: var(--ft-text-muted);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- FINANCIAL TIMES EDITORIAL MASTHEAD -->
+<header class="dash-header">
+    <a href="/" class="logo">ETF Optima</a>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/dashboard.html" class="active">Live Dashboard</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/#calculator">Calculator</a>
+        <a href="/#report-section" style="background:var(--ft-navy); color:var(--ft-paper); padding:0.35rem 0.85rem; border-radius:3px; border-bottom:none;">Report</a>
+    </nav>
+</header>
+
+<div class="dash-main">
+
+    <!-- Top bar: Title + Controls -->
+    <div class="period-btns" style="margin-bottom:1.25rem;">
+        <div class="dash-top-title" style="display:flex; flex-direction:column; gap:0.25rem; flex:1 1 260px;">
+            <h2>Live Market Dashboard</h2>
+            <p style="margin:0; font-size:0.85rem; color:var(--ft-text-muted);">National Stock Exchange (NSE) ETF Real-Time Tracker · Auto-refreshes every 60s</p>
+        </div>
+        <div id="market-status" class="market-status ms-closed"><span class="ms-dot"></span> Checking…</div>
+        <div id="refresh-info" class="refresh-badge"><span class="refresh-dot"></span> <span id="last-refresh">Loading…</span></div>
+        <button class="refresh-btn" onclick="refreshAll()">Refresh</button>
+    </div>
+
+    <!-- Ticker Tape (Auto-scrolling) -->
+    <div class="ticker-tape" id="ticker-tape">
+        <div class="ticker-inner" id="ticker-inner">
+            <span style="color:var(--ft-text-muted); font-size:0.8rem; padding: 0 1rem;">Loading live prices…</span>
+        </div>
+    </div>
+
+    <!-- Period Selector for Charts (Preserving 1D, 5D, 1M, 3M, 6M, 1Y, 2Y, 5Y) -->
+    <div class="period-btns">
+        <span style="font-size:0.82rem; color:var(--ft-navy); font-weight:700; text-transform:uppercase; margin-right:0.5rem; letter-spacing:0.04em;">Chart period</span>
+        <button class="p-btn" onclick="setPeriod('1d')">1D</button>
+        <button class="p-btn" onclick="setPeriod('5d')">5D</button>
+        <button class="p-btn active" onclick="setPeriod('1mo')">1M</button>
+        <button class="p-btn" onclick="setPeriod('3mo')">3M</button>
+        <button class="p-btn" onclick="setPeriod('6mo')">6M</button>
+        <button class="p-btn" onclick="setPeriod('1y')">1Y</button>
+        <button class="p-btn" onclick="setPeriod('2y')">2Y</button>
+        <button class="p-btn" onclick="setPeriod('5y')">5Y</button>
+    </div>
+
+    <!-- KPI Cards Row -->
+    <div class="dash-grid-top" id="kpi-grid">
+        <div class="dash-loading" style="grid-column:1/-1;">
+            <div class="dash-spinner"></div>
+            <p>Fetching real-time market data…</p>
+        </div>
+    </div>
+
+    <!-- Main Chart + Portfolio Allocations -->
+    <div class="dash-grid-mid">
+        <div class="widget">
+            <div class="widget-title">Cumulative Price Performance (Base = 100)</div>
+            <div class="chart-caption" id="chart-period-range" role="status"></div>
+            <div class="chart-legend" id="main-legend"></div>
+            <div class="chart-wrap tall">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+        <div class="widget">
+            <div class="widget-title">Optimal Portfolio Allocations</div>
+            <p class="chart-caption">Allocations use the model’s full available history, with extra weight on recent observations.</p>
+            <div class="port-tab-btns">
+                <button class="port-tab active" onclick="showPortTab('maxsharpe')">Max Sharpe</button>
+                <button class="port-tab" onclick="showPortTab('minvol')">Min Vol</button>
+                <button class="port-tab" onclick="showPortTab('equal')">Equal Weight</button>
+            </div>
+            <div id="port-alloc-container" class="port-alloc"></div>
+            <div style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--ft-border-subtle);">
+                <div class="widget-title" style="font-size:1rem; margin-bottom:0.6rem;">Portfolio Metrics</div>
+                <div id="port-metrics-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;"></div>
+            </div>
+            <div style="margin-top:1.25rem;">
+                <a href="/compare.html" class="btn btn-primary" style="display:block; text-align:center; padding:0.65rem; font-size:0.82rem;">
+                    Full Compare Dashboard &amp; Heatmap →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom: Returns Bar Chart + Market Breadth -->
+    <div class="dash-grid-bot" style="margin-bottom:1.5rem;">
+        <div class="widget">
+            <div class="widget-title" id="return-period-title">Period Returns Comparison (%)</div>
+            <div class="chart-wrap short">
+                <canvas id="returnsChart"></canvas>
+            </div>
+        </div>
+        <div class="widget">
+            <div class="widget-title">Market Breadth (Advances vs Declines)</div>
+            <div id="breadth-widget">
+                <div class="dash-loading" style="height:120px;">
+                    <div class="dash-spinner"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="widget market-events" aria-labelledby="market-events-title">
+        <h2 class="widget-title" id="market-events-title">Historical Market Events</h2>
+        <ul>
+            <li>
+                <time datetime="2024-07-23">23 July 2024</time>
+                <strong>India cuts duties on gold and silver</strong>
+                <p>The Union Budget lowered customs duties on both metals to 6%, reducing the cost of importing bullion into India. <a href="https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2035618&amp;lang=2&amp;reg=48">Union Budget announcement</a></p>
+            </li>
+            <li>
+                <time datetime="2022-05-04">4 May 2022</time>
+                <strong>RBI raises rates as inflation rises</strong>
+                <p>The RBI raised its policy rate from 4% to 4.40%. Higher yields can lower the value of existing fixed-rate bonds held by debt ETFs. <a href="https://www.rbi.org.in/commonperson/English/scripts/PressReleases.aspx?Id=3356">RBI policy decision</a></p>
+            </li>
+            <li>
+                <time datetime="2020-03-27">27 March 2020</time>
+                <strong>RBI responds to the COVID-19 shock</strong>
+                <p>As the pandemic disrupted business and strained financial markets, the RBI cut its policy rate from 5.15% to 4.40% and took steps to ease banks’ access to cash. <a href="https://www.rbi.org.in/scripts/PublicationsView.aspx?Id=19433">RBI Governor’s statement</a></p>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Full Stats Table -->
+    <div class="widget" style="margin-bottom:1.5rem;">
+        <div class="widget-title">Detailed ETF Statistics &amp; Risk Metrics</div>
+        <p style="font-size:0.85rem; margin-bottom:1rem;">Annualized volatility needs at least two daily returns in the selected period. The 52-week range comes from the ETF quote and shows N/A when unavailable.</p>
+        <div style="overflow-x:auto;">
+            <table class="stats-table" id="stats-table">
+                <thead>
+                    <tr>
+                        <th>Asset Name / NSE Ticker</th>
+                        <th class="num">LTP Price (₹)</th>
+                        <th class="num">Day Change</th>
+                        <th class="num">Period Return</th>
+                        <th class="num">Ann. Volatility</th>
+                        <th class="num">Max Drawdown</th>
+                        <th class="num">52W High</th>
+                        <th class="num">52W Low</th>
+                    </tr>
+                </thead>
+                <tbody id="stats-tbody">
+                    <tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--ft-text-muted);">Loading live market statistics…</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div style="padding:1rem 1.5rem; background:var(--ft-paper-card);
+                border:1px solid var(--ft-border); border-radius:3px;
+                font-size:0.78rem; color:var(--ft-text-muted); line-height:1.6;">
+        ⚠️ <strong style="color:var(--ft-navy);">Financial Times Editorial Notice &amp; Disclaimer:</strong>
+        Market data is sourced from Yahoo Finance via the National Stock Exchange of India (NSE). Prices are delayed by 15 minutes during trading hours.
+        This tool is designed for educational and academic quantitative analysis under the NISM Research Analyst Series 15 framework. Past performance does not guarantee future results.
+    </div>
+</div>
+
+<script type="module">
+// ─── Configuration ────────────────────────────────────────────────
+const ASSET_COLOR_MAP = {
+    NiftyBees: '#0C2340', JuniorBees: '#990F3D', BankBees: '#D97706', Mid150Bees: '#00665E',
+    Nasdaq100: '#4A3E72', GoldBees: '#B8860B', SilverBees: '#8899A6', GSec10Yr: '#B83280',
+    LiquidBees: '#5B6B82', ITBees: '#2563EB', PharmaBees: '#059669'
+};
+
+const PORTFOLIOS = {
+    maxsharpe: {
+        label: 'Max Sharpe', color: '#B8860B',
+        metrics: { 'Expected Return': '20.78%', 'Volatility': '12.73%', 'Sharpe Ratio': '1.0986', 'Max Drawdown': '-28.65%' },
+        allocations: [
+            { name: 'PharmaBees', pct: 45.00, color: '#059669' },
+            { name: 'Nasdaq100',  pct: 32.49, color: '#4A3E72' },
+            { name: 'BankBees',   pct: 11.28, color: '#D97706' },
+            { name: 'GoldBees',   pct: 5.93,  color: '#B8860B' },
+            { name: 'ITBees',     pct: 5.30,  color: '#2563EB' },
+        ]
+    },
+    minvol: {
+        label: 'Min Volatility', color: '#00665E',
+        metrics: { 'Expected Return': '5.09%', 'Volatility': '3.53%', 'Sharpe Ratio': '-0.4848', 'Max Drawdown': '-4.08%' },
+        allocations: [
+            { name: 'LiquidBees', pct: 45.00, color: '#5B6B82' },
+            { name: 'GSec10Yr',   pct: 36.94, color: '#B83280' },
+            { name: 'PharmaBees', pct: 6.61,  color: '#059669' },
+            { name: 'GoldBees',   pct: 4.56,  color: '#B8860B' },
+            { name: 'NiftyBees',  pct: 3.00,  color: '#0C2340' },
+        ]
+    },
+    equal: {
+        label: 'Equal Weight', color: '#5A5047',
+        metrics: { 'Expected Return': '11.70%', 'Volatility': '10.19%', 'Sharpe Ratio': '0.4806', 'Max Drawdown': '-25.19%' },
+        allocations: Object.keys(ASSET_COLOR_MAP).map(name => ({ name, pct: 9.09, color: ASSET_COLOR_MAP[name] }))
+    }
+};
+
+async function syncHybridPortfolios() {
+    try {
+        const res = await fetch('/api/compare?model=8');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data?.portfolios) return;
+        ['maxsharpe', 'minvol', 'equal'].forEach(key => {
+            const src = data.portfolios[key];
+            if (!src) return;
+            const m = src.metrics || {};
+            PORTFOLIOS[key].metrics = {
+                'Expected Return': `${Number(m.return).toFixed(2)}%`,
+                'Volatility': `${Number(m.vol).toFixed(2)}%`,
+                'Sharpe Ratio': Number(m.sharpe).toFixed(4),
+                'Max Drawdown': `${Number(m.max_dd).toFixed(2)}%`,
+            };
+            PORTFOLIOS[key].allocations = Object.entries(src.weights || {})
+                .filter(([, w]) => w > 0.01)
+                .sort((a, b) => b[1] - a[1])
+                .map(([name, pct]) => ({ name, pct: Number(pct), color: ASSET_COLOR_MAP[name] || '#0C2340' }));
+        });
+        showPortTab(currentPortTab);
+    } catch (_) {}
+}
+
+let currentPeriod = '1mo';
+let latestHistoryRequest = 0;
+let currentPortTab = 'maxsharpe';
+let historyData = null;
+let mainChart = null;
+let returnsChart = null;
+let refreshTimer = null;
+
+// ─── Market Status ────────────────────────────────────────────────
+function updateMarketStatus() {
+    const now = new Date();
+    const ist = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+    const day = ist.getDay();
+    const hour = ist.getHours();
+    const min = ist.getMinutes();
+    const totalMin = hour * 60 + min;
+    const isWeekday = day >= 1 && day <= 5;
+    const isMarketHours = totalMin >= 9 * 60 + 15 && totalMin < 15 * 60 + 30;
+    const isOpen = isWeekday && isMarketHours;
+
+    const el = document.getElementById('market-status');
+    if (el) {
+        if (isOpen) {
+            el.className = 'market-status ms-open';
+            el.innerHTML = '<span class="ms-dot"></span> Market Open';
+        } else {
+            el.className = 'market-status ms-closed';
+            el.innerHTML = '<span class="ms-dot"></span> Market Closed';
+        }
+    }
+}
+
+// ─── Ticker Tape ──────────────────────────────────────────────────
+function updateTickerTape(data) {
+    const inner = document.getElementById('ticker-inner');
+    if (!inner) return;
+    const items = Object.values(data);
+    const html = [...items, ...items].map(d => `
+        <span class="ticker-item">
+            <span class="ticker-name">${d.ticker_short}</span>
+            <span class="ticker-price">₹${d.current.toFixed(2)}</span>
+            <span class="${d.pct_change >= 0 ? 'ticker-up' : 'ticker-down'}">
+                ${d.pct_change >= 0 ? '▲ +' : '▼ '}${d.pct_change.toFixed(2)}%
+            </span>
+        </span>
+    `).join('');
+    inner.innerHTML = html;
+    inner.style.animationDuration = `${items.length * 8}s`;
+}
+
+// ─── KPI Cards ────────────────────────────────────────────────────
+function renderKPICards(data) {
+    const grid = document.getElementById('kpi-grid');
+    if (!grid) return;
+    const items = Object.values(data);
+    grid.querySelectorAll('.kpi-sparkline canvas').forEach(canvas => Chart.getChart(canvas)?.destroy());
+    grid.innerHTML = items.map(d => {
+        const isUp = d.pct_change >= 0;
+        const retIsUp = d.period_return >= 0;
+        const sparkId = `spark-${d.ticker_short}`;
+        return `
+        <div class="widget kpi-card">
+            <span class="kpi-dot" style="background:${isUp ? 'var(--ft-green)' : 'var(--ft-claret)'};"></span>
+            <div class="kpi-ticker">${d.ticker_short}</div>
+            <div class="kpi-name">${d.name}</div>
+            <div class="kpi-price">₹${d.current.toFixed(2)}</div>
+            <div class="kpi-change ${isUp ? 'up' : 'down'}">
+                ${isUp ? '▲ +' : '▼ '}${d.change.toFixed(2)} (${isUp ? '+' : ''}${d.pct_change.toFixed(2)}%)
+            </div>
+            <div class="kpi-sparkline"><canvas id="${sparkId}" height="42"></canvas></div>
+            <div class="kpi-stats">
+                <div class="kpi-stat-item">
+                    <div class="kpi-stat-label">Period Ret</div>
+                    <div class="kpi-stat-val" style="color:${retIsUp ? 'var(--ft-green)' : 'var(--ft-claret)'}">
+                        ${retIsUp ? '+' : ''}${d.period_return.toFixed(2)}%
+                    </div>
+                </div>
+                <div class="kpi-stat-item">
+                    <div class="kpi-stat-label">Ann. Vol</div>
+                    <div class="kpi-stat-val">${Number.isFinite(d.ann_vol) ? d.ann_vol.toFixed(2) + '%' : 'N/A'}</div>
+                </div>
+                <div class="kpi-stat-item">
+                    <div class="kpi-stat-label">Max DD</div>
+                    <div class="kpi-stat-val" style="color:var(--ft-claret)">${d.max_dd.toFixed(2)}%</div>
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+
+    // Draw sparklines
+    items.forEach(d => {
+        const ctx = document.getElementById(`spark-${d.ticker_short}`)?.getContext('2d');
+        if (!ctx || !d.daily_returns) return;
+        const vals = d.daily_returns.slice(-30);
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: vals.map((_, i) => i),
+                datasets: [{
+                    data: vals,
+                    backgroundColor: vals.map(v => v >= 0 ? '#00665E' : '#990F3D'),
+                    borderWidth: 0,
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                scales: {
+                    x: { display: false },
+                    y: { display: false }
+                },
+                animation: false,
+            }
+        });
+    });
+}
+
+// ─── Main Chart (FT Palette) ──────────────────────────────────────
+function renderMainChart(data) {
+    const items = Object.entries(data);
+    if (!items.length) return;
+
+    const dates = [...new Set(items.flatMap(([, d]) => d.dates || []))].sort();
+    if (!dates.length) return;
+    const firstDate = dates[0];
+    const lastDate = dates[dates.length - 1];
+    const rangeEl = document.getElementById('chart-period-range');
+    rangeEl.textContent = firstDate === lastDate ? firstDate : `${firstDate} – ${lastDate}`;
+    const late = items.filter(([,d]) => d.dates[0] > firstDate)
+        .map(([,d]) => d.name + ' from ' + d.dates[0]);
+    if (late.length) rangeEl.textContent += ' · Shorter histories: ' + late.join(' · ');
+    // Long histories are sampled at different intervals. Space them by elapsed time.
+    const useElapsedTime = dates.length > 1 && ['2y', '5y'].includes(currentPeriod);
+    const labels = useElapsedTime ? dates.map(date => Date.parse(date)) : dates;
+
+    const datasets = items.map(([t, d]) => {
+        const byDate = new Map((d.dates || []).map((dt, idx) => [dt, d.normalised?.[idx] ?? null]));
+        return {
+            label: d.name,
+            data: dates.map(dt => byDate.get(dt) ?? null),
+            borderColor: d.color,
+            backgroundColor: 'transparent',
+            borderWidth: 2,
+            pointRadius: 0,
+            spanGaps: true,
+            tension: 0.1,
+        };
+    });
+
+    const legendEl = document.getElementById('main-legend');
+    if (legendEl) {
+        legendEl.innerHTML = items.map(([t, d]) => `
+            <div class="legend-item" onclick="toggleDataset('mainChart', '${d.name}')">
+                <div class="legend-dot" style="background:${d.color}"></div>
+                ${d.name}
+            </div>
+        `).join('');
+    }
+
+    const canvas = document.getElementById('mainChart');
+    canvas.parentElement.hidden = false;
+    const ctx = canvas.getContext('2d');
+    if (mainChart) mainChart.destroy();
+    mainChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0C2340',
+                    borderColor: '#D8C7B5',
+                    borderWidth: 1,
+                    titleColor: '#FFF1E5',
+                    bodyColor: '#FFFFFF',
+                    callbacks: {
+                        title: items => dates[items[0]?.dataIndex] || '',
+                        label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}`,
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ...(useElapsedTime && { type: 'linear', min: labels[0], max: labels[labels.length - 1] }),
+                    ticks: {
+                        color: '#5A5047', maxTicksLimit: 8, font: { size: 10, family: 'JetBrains Mono' },
+                        ...(useElapsedTime && { count: 6, callback: value => new Date(value).toISOString().slice(0, 10) }),
+                    },
+                    grid: { color: '#E9D5C3' },
+                },
+                y: {
+                    ticks: { color: '#5A5047', font: { size: 10, family: 'JetBrains Mono' } },
+                    grid: { color: '#E9D5C3' },
+                    title: { display: true, text: 'Normalised (Base=100)', color: '#5A5047', font: { size: 10, weight: 'bold' } }
+                }
+            }
+        }
+    });
+}
+
+// ─── Returns Bar Chart (FT Palette) ───────────────────────────────
+const compactReturns = window.matchMedia('(max-width: 760px)');
+compactReturns.addEventListener('change', () => {
+    if (historyData) renderReturnsChart(historyData);
+});
+
+function renderReturnsChart(data) {
+    const horizontal = compactReturns.matches;
+    const categoryAxis = horizontal ? 'y' : 'x';
+    const valueAxis = horizontal ? 'x' : 'y';
+    const items = Object.entries(data);
+    const earliestDate = items.map(([, d]) => d.dates[0]).sort()[0];
+    const labels = items.map(([, d]) => {
+        const name = d.name.replace(' BeES', '');
+        return d.dates[0] > earliestDate ? `${name} (from ${d.dates[0]})` : name;
+    });
+    const returns = items.map(([, d]) => d.period_return);
+    const colors = items.map(([, d]) => d.period_return >= 0 ? '#00665E' : '#990F3D');
+
+    const canvas = document.getElementById('returnsChart');
+    canvas.parentElement.hidden = false;
+    document.getElementById('return-period-title').textContent = `${currentPeriod.toUpperCase()} Period Returns Comparison (%)`;
+    const ctx = canvas.getContext('2d');
+    if (returnsChart) returnsChart.destroy();
+    returnsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Period Return (%)',
+                data: returns,
+                backgroundColor: colors,
+                borderRadius: 2,
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            indexAxis: categoryAxis,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0C2340',
+                    callbacks: { label: ctx => ` ${ctx.parsed[valueAxis].toFixed(2)}%` }
+                }
+            },
+            scales: {
+                [categoryAxis]: { ticks: { color: '#5A5047', font: { size: 10, family: 'Inter' } }, grid: { display: false } },
+                [valueAxis]: {
+                    ticks: { color: '#5A5047', font: { size: 10, family: 'JetBrains Mono' }, callback: v => v + '%' },
+                    grid: { color: '#E9D5C3' }
+                }
+            }
+        }
+    });
+}
+
+// ─── Market Breadth ───────────────────────────────────────────────
+function renderBreadth(data) {
+    const items = Object.values(data);
+    const up = items.filter(d => d.pct_change > 0).length;
+    const down = items.filter(d => d.pct_change < 0).length;
+    const total = items.length;
+    const upPct = ((up / total) * 100).toFixed(0);
+    const downPct = ((down / total) * 100).toFixed(0);
+
+    const sentiment = up > down ? { txt: 'Bullish Momentum', color: 'var(--ft-green)' }
+        : up < down ? { txt: 'Bearish Defensive', color: 'var(--ft-claret)' }
+        : { txt: 'Neutral Consolidation', color: 'var(--ft-navy)' };
+
+    const avgChg = (items.reduce((s, d) => s + d.pct_change, 0) / total).toFixed(2);
+
+    const el = document.getElementById('breadth-widget');
+    if (el) {
+        el.innerHTML = `
+            <div class="breadth-wrap">
+                <div class="breadth-stats">
+                    <div class="breadth-big" style="color:${sentiment.color}">${up}/${total}</div>
+                    <div class="breadth-sub">ETFs Advancing</div>
+                    <div style="margin-top:0.4rem; font-size:0.8rem; color:${sentiment.color}; font-weight:700;">${sentiment.txt}</div>
+                </div>
+                <div class="breadth-bar-wrap">
+                    <div class="breadth-bar">
+                        <div class="breadth-green" style="width:${upPct}%"></div>
+                        <div class="breadth-red"   style="width:${downPct}%"></div>
+                    </div>
+                    <div class="breadth-labels">
+                        <span class="breadth-up-lbl">▲ ${up} Advancing (${upPct}%)</span>
+                        <span class="breadth-down-lbl">${down} Declining (${downPct}%) ▼</span>
+                    </div>
+                    <div class="breadth-etfs">
+                        ${items.map(d => `
+                        <div style="display:flex; align-items:center; gap:0.35rem; font-size:0.75rem;">
+                            <div style="width:7px;height:7px;border-radius:2px;background:${d.color}"></div>
+                            <span style="color:var(--ft-navy); font-weight:600;">${d.ticker_short}</span>
+                            <span style="margin-left:auto; font-family:'JetBrains Mono', monospace; color:${d.pct_change >= 0 ? 'var(--ft-green)' : 'var(--ft-claret)'}; font-weight:700;">
+                                ${d.pct_change >= 0 ? '+' : ''}${d.pct_change.toFixed(2)}%
+                            </span>
+                        </div>`).join('')}
+                    </div>
+                </div>
+            </div>`;
+    }
+}
+
+// ─── Stats Table ──────────────────────────────────────────────────
+function renderStatsTable(data) {
+    const tbody = document.getElementById('stats-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = Object.values(data).map(d => `
+        <tr>
+            <td>
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span class="etf-dot-sm" style="background:${d.color}"></span>
+                    <div>
+                        <div style="font-weight:700;color:var(--ft-navy);">${d.name}</div>
+                        <div style="font-size:0.72rem;color:var(--ft-text-muted);font-family:'JetBrains Mono', monospace;">${d.ticker_short}.NS</div>
+                    </div>
+                </div>
+            </td>
+            <td data-label="LTP price" class="num"><strong>₹${d.current.toFixed(2)}</strong></td>
+            <td data-label="Day change" class="num ${d.pct_change >= 0 ? 'up' : 'down'}">
+                ${d.pct_change >= 0 ? '▲ +' : '▼ '}${d.pct_change.toFixed(2)}%
+            </td>
+            <td data-label="Period return" class="num ${d.period_return >= 0 ? 'up' : 'down'}">
+                ${d.period_return >= 0 ? '+' : ''}${d.period_return.toFixed(2)}%
+            </td>
+            <td data-label="Ann. volatility" class="num">${Number.isFinite(d.ann_vol) ? d.ann_vol.toFixed(2) + '%' : 'N/A'}</td>
+            <td data-label="Max drawdown" class="num" style="color:var(--ft-claret);">${d.max_dd.toFixed(2)}%</td>
+            <td data-label="52W high" class="num">${Number.isFinite(d.high_52w) ? '₹' + d.high_52w.toFixed(2) : 'N/A'}</td>
+            <td data-label="52W low" class="num">${Number.isFinite(d.low_52w) ? '₹' + d.low_52w.toFixed(2) : 'N/A'}</td>
+        </tr>
+    `).join('');
+}
+
+// ─── Portfolio Allocation Panel ───────────────────────────────────
+function showPortTab(key) {
+    currentPortTab = key;
+    document.querySelectorAll('.port-tab').forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector(`.port-tab[onclick*="${key}"]`);
+    if (btn) btn.classList.add('active');
+
+    const p = PORTFOLIOS[key];
+    const container = document.getElementById('port-alloc-container');
+    if (container) {
+        container.innerHTML = p.allocations.map(a => `
+            <div class="port-alloc-row">
+                <div class="port-alloc-name">
+                    <span class="etf-dot-sm" style="background:${a.color}"></span>${a.name}
+                </div>
+                <div class="port-alloc-track">
+                    <div class="port-alloc-fill" style="transform:scaleX(${(a.pct / 100).toFixed(3)}); background:${a.color};"></div>
+                </div>
+                <div class="port-alloc-pct">${a.pct.toFixed(1)}%</div>
+            </div>
+        `).join('');
+    }
+
+    const metrics = document.getElementById('port-metrics-grid');
+    if (metrics) {
+        metrics.innerHTML = Object.entries(p.metrics).map(([label, val]) => `
+            <div style="background:var(--ft-paper-elevated); border:1px solid var(--ft-border-subtle); border-radius:3px; padding:0.5rem 0.75rem;">
+                <div style="font-size:0.68rem; color:var(--ft-text-muted); text-transform:uppercase; font-weight:700; margin-bottom:0.2rem;">${label}</div>
+                <div style="font-size:0.95rem; font-weight:800; color:var(--ft-navy); font-family:'JetBrains Mono', monospace;">${val}</div>
+            </div>
+        `).join('');
+    }
+}
+
+// ─── Dataset Toggle ──────────────────────────────────────────────
+window.toggleDataset = function(chartId, label) {
+    const chart = chartId === 'mainChart' ? mainChart : null;
+    if (!chart) return;
+    const ds = chart.data.datasets.find(d => d.label === label);
+    if (!ds) return;
+    ds.hidden = !ds.hidden;
+    chart.update();
+};
+
+// ─── Period Switching ─────────────────────────────────────────────
+window.setPeriod = function(period) {
+    if (currentPeriod !== period) {
+        historyData = null;
+        document.getElementById('mainChart').parentElement.hidden = true;
+        document.getElementById('returnsChart').parentElement.hidden = true;
+        document.getElementById('main-legend').replaceChildren();
+        document.getElementById('return-period-title').textContent = `${period.toUpperCase()} Period Returns Comparison (%)`;
+        document.getElementById('chart-period-range').textContent = `Loading ${period.toUpperCase()} history…`;
+    }
+    currentPeriod = period;
+    document.querySelectorAll('.p-btn').forEach(b => b.classList.remove('active'));
+    const activeBtn = document.querySelector(`.p-btn[onclick*="'${period}'"]`);
+    if (activeBtn) activeBtn.classList.add('active');
+    fetchHistory();
+};
+
+// ─── Fetch History Data from /api/history ─────────────────────────
+function readCache(k, ttlMs) {
+    try {
+        const raw = localStorage.getItem(k);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        return (Date.now() - p.ts <= ttlMs) ? p.data : null;
+    } catch (_) { return null; }
+}
+function writeCache(k, data) {
+    try { localStorage.setItem(k, JSON.stringify({ ts: Date.now(), data })); } catch (_) {}
+}
+function renderDashboardData(data, label) {
+    historyData = data;
+    updateTickerTape(data);
+    renderKPICards(data);
+    renderMainChart(data);
+    renderReturnsChart(data);
+    renderBreadth(data);
+    renderStatsTable(data);
+    const refreshEl = document.getElementById('last-refresh');
+    if (refreshEl) refreshEl.textContent = label;
+}
+
+async function fetchHistory() {
+    const requestId = ++latestHistoryRequest;
+    const period = currentPeriod;
+    const cacheKey = `etf_optima_hist_${period}_v4`;
+    const cached = readCache(cacheKey, 3 * 60 * 1000);
+    if (cached) {
+        renderDashboardData(cached, 'Cached · Syncing…');
+    }
+    try {
+        const res = await fetch(`/api/history?period=${period}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (requestId !== latestHistoryRequest) return;
+        writeCache(cacheKey, data);
+        renderDashboardData(
+            data,
+            'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        );
+    } catch (err) {
+        if (requestId !== latestHistoryRequest || cached) return;
+        if (document.getElementById('mainChart').parentElement.hidden || !mainChart) {
+            document.getElementById('chart-period-range').textContent = `Could not load ${period.toUpperCase()} history.`;
+        }
+        console.error('History fetch failed:', err);
+        const kpiGrid = document.getElementById('kpi-grid');
+        if (kpiGrid) {
+            kpiGrid.innerHTML = `
+                <div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--ft-claret); background:var(--ft-paper-card); border:1px solid var(--ft-border); border-radius:4px;">
+                    <p style="font-weight:700; margin-bottom: 4px;">Could not load market data.</p>
+                    <p style="font-size:0.8rem; color:var(--ft-text-muted);">NSE trading hours: Mon–Fri 9:15 AM – 3:30 PM IST.</p>
+                    <button onclick="refreshAll()" class="btn btn-secondary" style="margin-top:0.75rem; padding:0.4rem 1rem;">Retry</button>
+                </div>`;
+        }
+    }
+}
+
+window.refreshAll = fetchHistory;
+window.showPortTab = showPortTab;
+
+// ─── Auto-Refresh & Init ──────────────────────────────────────────
+updateMarketStatus();
+setInterval(updateMarketStatus, 30 * 1000);
+showPortTab('maxsharpe');
+fetchHistory();
+syncHybridPortfolios();
+if (refreshTimer) clearInterval(refreshTimer);
+refreshTimer = setInterval(fetchHistory, 60 * 1000);
+</script>
+    <script type="module" src="/src/traffic.js"></script>
+</body>
+</html>

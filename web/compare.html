@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+    <title>ETF Optima — Financial Times Compare Studio</title>
+    <meta name="description" content="Compare Max Sharpe, Min Volatility, and Equal Weight ETF portfolios side by side with live charts and correlation heatmap.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;0,6..72,800;1,6..72,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="/style.css?v=20261207m">
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        body {
+            background-color: var(--ft-paper);
+            color: var(--ft-navy);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .dash-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1.25rem 2rem;
+            background: var(--ft-paper);
+            border-bottom: 2px solid var(--ft-navy);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .dash-header .logo {
+            font-family: 'Newsreader', serif;
+            font-size: 1.45rem; font-weight: 800; color: var(--ft-navy);
+            text-decoration: none; letter-spacing: -0.02em;
+        }
+        .dash-header nav a {
+            color: var(--ft-navy-soft); text-decoration: none;
+            margin-left: 1.5rem; font-size: 0.88rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.04em;
+            padding-bottom: 3px; border-bottom: 2px solid transparent;
+            transition: color 180ms ease, border-color 180ms ease;
+        }
+        .dash-header nav a.active {
+            color: var(--ft-navy);
+            border-bottom-color: var(--ft-navy);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .dash-header nav a:hover {
+                color: var(--ft-navy);
+                border-bottom-color: var(--ft-navy);
+            }
+        }
+        @media (max-width: 900px) {
+            header.dash-header { position: static; padding: 0.75rem 1rem !important; flex-wrap: wrap; gap: 8px; }
+            .dash-header nav { display: flex; flex-wrap: wrap; gap: 8px 12px !important; align-items: center; width: 100%; }
+            .dash-header nav a { margin-left: 0; font-size: 0.72rem !important; display: inline-block !important; white-space: nowrap; }
+
+            .section-head { flex-wrap: wrap; gap: 8px; }
+        }
+
+        .cmp-main {
+            max-width: 1400px; margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* ── Widget ── */
+        .widget {
+            min-width: 0;
+            background: var(--ft-paper-card);
+            border: 1px solid var(--ft-border);
+            border-radius: var(--radius-sm); padding: 1.35rem 1.5rem;
+            box-shadow: 0 2px 6px rgba(12, 35, 64, 0.04);
+            transition: border-color 160ms ease;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .widget:hover { border-color: var(--ft-navy); }
+        }
+        .widget-title {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.15rem; font-weight: 700;
+            color: var(--ft-navy); margin-bottom: 0.85rem;
+            display: flex; align-items: center;
+        }
+
+        /* ── Section Heading ── */
+        .section-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin: 2.25rem 0 1rem;
+        }
+        .section-head h2 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.5rem; color: var(--ft-navy); margin: 0; font-weight: 800;
+        }
+
+        /* ── Portfolio Scorecards ── */
+        .scorecard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem; margin-bottom: 1.5rem;
+        }
+        @media (max-width: 900px) { .scorecard-grid { grid-template-columns: 1fr; } }
+
+        .scorecard {
+            border-radius: var(--radius-sm); padding: 1.5rem;
+            position: relative; overflow: hidden;
+            background: var(--ft-paper-elevated);
+            border: 1px solid var(--ft-border);
+        }
+        .sc-gold { border: 2px solid var(--ft-gold); }
+        .sc-blue { border: 2px solid var(--ft-navy); }
+        .sc-grey { border: 1px solid var(--ft-border); }
+
+        .sc-badge {
+            display: inline-block; font-size: 0.7rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.06em;
+            padding: 0.2rem 0.6rem; border-radius: 3px; margin-bottom: 0.8rem;
+        }
+        .badge-gold { background: var(--ft-gold-bg); color: var(--ft-gold); border: 1px solid var(--ft-gold); }
+        .badge-blue { background: #EBF3FC; color: var(--ft-navy); border: 1px solid var(--ft-navy); }
+        .badge-grey { background: var(--ft-paper-card); color: var(--ft-text-muted); border: 1px solid var(--ft-border); }
+
+        .sc-title {
+            font-family: 'Newsreader', serif;
+            font-size: 1.35rem; font-weight: 800; color: var(--ft-navy); margin-bottom: 0.25rem;
+        }
+        .sc-subtitle { font-size: 0.8rem; color: var(--ft-text-muted); margin-bottom: 1.2rem; }
+        .sc-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+        .sc-metric {
+            background: var(--ft-paper-card); border-radius: 3px;
+            padding: 0.6rem 0.8rem; border: 1px solid var(--ft-border-subtle);
+        }
+        .sc-metric-label {
+            font-size: 0.65rem; color: var(--ft-text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 0.2rem;
+        }
+        .sc-metric-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.05rem; font-weight: 800; color: var(--ft-navy); font-variant-numeric: tabular-nums;
+        }
+        .sc-weights { margin-top: 1rem; }
+        .sc-w-bar-wrap {
+            display: flex; height: 10px; border-radius: 2px; overflow: hidden;
+            margin-bottom: 0.5rem; border: 1px solid var(--ft-border);
+        }
+        .sc-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+        .sc-leg-item {
+            display: flex; align-items: center; gap: 0.35rem; font-size: 0.72rem;
+            color: var(--ft-navy); font-weight: 600;
+        }
+        .sc-leg-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+        .sc-winner-badge {
+            position: absolute; top: 1.2rem; right: 1.2rem;
+            background: var(--ft-gold-bg); color: var(--ft-gold);
+            font-size: 0.7rem; font-weight: 800;
+            padding: 0.2rem 0.55rem; border-radius: 3px;
+            border: 1px solid var(--ft-gold); text-transform: uppercase;
+        }
+
+        /* ── Comparison Table ── */
+        .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        .cmp-table th {
+            text-align: right; padding: 0.75rem 1rem;
+            font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--ft-navy); border-bottom: 1.5px solid var(--ft-navy);
+            font-weight: 700; background: var(--ft-paper);
+        }
+        .cmp-table th:first-child { text-align: left; }
+        .cmp-table td {
+            padding: 0.7rem 1rem; color: var(--ft-navy); text-align: right; vertical-align: middle;
+            border-bottom: 1px solid var(--ft-border-subtle);
+            font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;
+        }
+        .cmp-table td:first-child {
+            text-align: left; color: var(--ft-navy); font-weight: 600; font-size: 0.85rem;
+            font-family: 'Inter', sans-serif;
+        }
+        .cmp-table tr:hover td { background: #FFFBF6; }
+        .best-cell { font-weight: 800; color: var(--ft-navy); }
+        .best-gold { color: var(--ft-gold) !important; }
+        .best-blue { color: var(--ft-green) !important; }
+        .neg-val { color: var(--ft-claret) !important; }
+        .pos-val { color: var(--ft-green) !important; }
+
+        /* ── Heatmap / Correlation Grid ── */
+        .corr-grid { display: grid; gap: 3px; }
+        .corr-cell {
+            border-radius: 3px; display: flex; align-items: center;
+            justify-content: center; font-size: 0.68rem; font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        /* ── ETF Stat Card Grid ── */
+        .etf-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .etf-stat-card {
+            border-radius: var(--radius-sm); padding: 1.1rem;
+            border: 1px solid var(--ft-border);
+            background: var(--ft-paper-elevated);
+        }
+        .etf-stat-name {
+            font-weight: 800; margin-bottom: 0.5rem; font-size: 0.95rem;
+            font-family: 'Newsreader', serif;
+        }
+        .etf-stat-rows { font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        .etf-stat-row {
+            display: flex; justify-content: space-between; padding: 0.25rem 0;
+            border-bottom: 1px solid var(--ft-border-subtle);
+        }
+        .etf-stat-row:last-child { border: none; }
+        .etf-stat-lbl { color: var(--ft-text-muted); font-family: 'Inter', sans-serif; font-size: 0.74rem; }
+
+        /* ── Chart Containers ── */
+        .chart-grid-2 {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 1.25rem; margin-bottom: 1.5rem;
+        }
+        @media (max-width: 1000px) { .chart-grid-2 { grid-template-columns: 1fr; } }
+
+        .chart-wrap { position: relative; }
+        .chart-h300 { height: 320px; }
+        .chart-h380 { height: 400px; }
+
+        /* ── Tabs (Growth Chart) ── */
+        .view-tabs { display: flex; gap: 0.4rem; margin-bottom: 0.8rem; }
+        .view-tab {
+            padding: 0.35rem 0.85rem;
+            border: 1px solid var(--ft-border);
+            border-radius: 3px; background: var(--ft-paper-elevated);
+            color: var(--ft-navy); font-size: 0.78rem; font-weight: 700;
+            cursor: pointer;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+            user-select: none; -webkit-user-select: none;
+        }
+        .view-tab:active { transform: scale(0.97); }
+        .view-tab.active {
+            background: var(--ft-navy); border-color: var(--ft-navy); color: var(--ft-paper);
+        }
+
+        /* ── Legend ── */
+        .chart-legend {
+            display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;
+        }
+        .legend-item {
+            display: flex; align-items: center; gap: 0.4rem;
+            font-size: 0.78rem; color: var(--ft-navy); font-weight: 600;
+            cursor: pointer; padding: 0.2rem 0.5rem;
+            border: 1px solid var(--ft-border-subtle); border-radius: 3px;
+            background: var(--ft-paper-elevated);
+        }
+        .legend-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+        /* ── Loading / Spinners ── */
+        .cmp-loading {
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; min-height: 400px; gap: 1rem;
+            color: var(--ft-text-muted);
+        }
+        .cmp-spinner {
+            width: 44px; height: 44px;
+            border: 3px solid var(--ft-border);
+            border-top-color: var(--ft-navy);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .regen-note {
+            margin-top: 1.5rem; padding: 1.1rem 1.4rem;
+            background: var(--ft-paper-elevated); border: 1px solid var(--ft-border);
+            border-radius: 3px; font-size: 0.82rem; color: var(--ft-navy-soft);
+            display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .regen-btn {
+            padding: 0.5rem 1.2rem;
+            background: var(--ft-navy); color: var(--ft-paper);
+            border: 1px solid var(--ft-navy); border-radius: 3px;
+            cursor: pointer; font-weight: 700; font-size: 0.82rem;
+            white-space: nowrap;
+            transition: transform 120ms var(--ease-out), background-color 160ms ease;
+        }
+        .regen-btn:active { transform: scale(0.97); }
+        @media (hover: hover) and (pointer: fine) {
+            .regen-btn:hover { background: var(--primary-hover); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .view-tab:active, .regen-btn:active { transform: none; }
+        }
+
+        @media (max-width: 760px) {
+            .cmp-main { padding: 1.25rem 1rem 3rem; }
+            .chart-grid-2, .scorecard-grid { grid-template-columns: minmax(0, 1fr); }
+            .widget { padding: 1rem; }
+            .chart-wrap canvas { max-width: 100%; }
+            .chart-wrap { min-width: 0; width: 100%; }
+            .cmp-table { display: block; }
+            .cmp-table thead {
+                position: absolute; width: 1px; height: 1px;
+                overflow: hidden; clip-path: inset(50%);
+            }
+            .cmp-table tbody { display: block; }
+            .cmp-table tbody tr {
+                display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: .65rem .4rem; padding: .85rem 0;
+                border-bottom: 1px solid var(--ft-border);
+            }
+            .cmp-table tbody td {
+                display: block; padding: 0; border: 0; text-align: left;
+                overflow-wrap: anywhere;
+            }
+            .cmp-table tbody td:first-child { grid-column: 1 / -1; }
+            .cmp-table td[data-label]::before {
+                content: attr(data-label); display: block; margin-bottom: .2rem;
+                font: 600 .72rem/1.3 'Inter', sans-serif; color: var(--ft-text-muted);
+            }
+        }
+
+        .correlation-picker { display: none; }
+        @media (max-width: 760px) {
+            #heatmap-container .correlation-matrix { display: none !important; }
+            .correlation-picker { display: block; }
+            .correlation-picker select { width: 100%; margin: .35rem 0 .75rem; padding: .5rem; font: inherit; }
+            .correlation-values { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .4rem; }
+            .correlation-values > div { padding: .4rem; border-radius: 3px; font-size: .8rem; }
+            .correlation-values strong { display: block; }
+        }
+     .study {margin-bottom:1.5rem;font-size:.88rem;line-height:1.55}
+.study h3 {margin:1.3rem 0 .6rem}
+.study select {max-width:100%;padding:.45rem;color:var(--ft-navy);background:transparent;border:1px solid currentColor;border-radius:4px;font:inherit}
+.study summary {cursor:pointer;font-weight:600}
+.study-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.study-grid article {border-top:2px solid var(--ft-navy);padding-top:.6rem}
+.study-grid strong {display:block;font: bold 1.45rem Georgia;margin:.4rem 0}
+@media(max-width:660px){.study-grid {grid-template-columns:1fr}.study select{display:block}}
+ .growth-tools {display:flex;flex-wrap:wrap;align-items:baseline;gap:.75rem 1.25rem;margin-bottom:1rem;font-size:.85rem}
+.growth-tools select {padding:.4rem;color:inherit;background:transparent;max-width:100%;border:1px solid var(--ft-border);border-radius:4px}
+.growth-tools summary {cursor:pointer;font-weight:bold}
+#fund-starts {line-height:1.7;margin-top:.5rem}
+#growth-legend button[aria-pressed="false"] {opacity:.55;text-decoration:line-through}
+</style>
+</head>
+<body>
+
+<!-- FINANCIAL TIMES EDITORIAL MASTHEAD -->
+<header class="dash-header">
+    <a href="/" class="logo">ETF Optima</a>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/dashboard.html">Live Dashboard</a>
+        <a href="/compare.html" class="active">Compare</a>
+        <a href="/#calculator">Calculator</a>
+        <a href="/#report-section" style="background:var(--ft-navy); color:var(--ft-paper); padding:0.35rem 0.85rem; border-radius:3px; border-bottom:none;">Report</a>
+    </nav>
+</header>
+
+<div class="cmp-main">
+
+    <!-- Page Header -->
+    <div class="section-head" style="margin-top:0;">
+        <div>
+            <h2 style="font-size:1.8rem; margin-bottom:0.25rem;">Quantitative Portfolio Compare Studio</h2>
+            <p style="margin:0; font-size:0.88rem; color:var(--ft-text-muted);">
+                Live Hybrid Model (65% Multi-Year Anchor + 35% EWMA Decay) with 11 NSE ETFs &amp; 15% diagonal shrinkage
+            </p>
+        </div>
+        <div id="data-status" style="font-size:0.8rem; color:var(--ft-navy); font-weight:700; font-family:'JetBrains Mono', monospace;">Loading live data…</div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="cmp-loading" class="cmp-loading">
+        <div class="cmp-spinner"></div>
+        <p style="font-weight:600; text-align:center;">Executing multi-asset optimization &amp; covariance analysis…<br>
+           <span style="font-size:0.8rem; color:var(--ft-text-muted);">Downloading live market series from NSE. Takes ~15–30 seconds.</span></p>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div id="cmp-content" style="display:none;">
+
+        <!-- ── Scorecards ── -->
+        <div class="scorecard-grid" id="scorecard-grid"></div>
+
+        <!-- ── Head-to-Head Comparison Table ── -->
+        <div class="section-head">
+            <h2>Head-to-Head Metrics Comparison</h2>
+        </div>
+        <div class="widget" style="margin-bottom:1.5rem;">
+            <div style="overflow-x:auto;">
+                <table class="cmp-table" id="cmp-table">
+                    <thead>
+                        <tr>
+                            <th>Quantitative Metric</th>
+                            <th style="color:var(--ft-gold);">Max Sharpe</th>
+                            <th style="color:var(--ft-green);">Min Volatility</th>
+                            <th style="color:var(--ft-navy);">Equal Weight</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cmp-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ── Growth Chart ── -->
+        <div class="section-head">
+            <h2>Cumulative Growth (₹100 Invested)</h2>
+            <label id="growth-controls" hidden>ETF period
+                <select id="growth-period" style="padding:.45rem;background:transparent;color:inherit;font:inherit">
+                    <option value="1d">1 day</option><option value="5d">5 days</option>
+                    <option value="1mo">1 month</option><option value="3mo">3 months</option>
+                    <option value="6mo">6 months</option><option value="1y">1 year</option>
+                    <option value="2y">2 years</option><option value="5y">5 years</option>
+                    <option value="full" selected>By start year</option>
+                </select>
+            </label>
+            <div class="view-tabs">
+                <button class="view-tab active" onclick="setGrowthView('portfolios')">Portfolios</button>
+                <button class="view-tab" onclick="setGrowthView('etfs')">Individual ETFs</button>
+                <button class="view-tab" onclick="setGrowthView('all')">All Together</button>
+            </div>
+        </div>
+        <div class="widget" style="margin-bottom:1.5rem;">
+            <div class="growth-tools">
+                <label id="year-wrap">Start year <select id="growth-year"></select></label>
+                <label id="mode-wrap">Compare from <select id="growth-mode"><option value="available">Available history</option><option value="common">Common history</option></select></label>
+                <details><summary>ETF data availability</summary><div id="fund-starts"></div></details>
+            </div>
+            <p id="growth-note" role="status" style="font-size:.84rem;line-height:1.5;margin:0 0 1rem"></p><div class="chart-legend" id="growth-legend"></div>
+            <div class="chart-wrap chart-h380">
+                <canvas id="growthChart"></canvas>
+            </div>
+        </div>
+
+        <!-- ── Drawdown + Efficient Frontier ── -->
+        <div class="chart-grid-2" style="margin-bottom:1.5rem;">
+            <div class="widget">
+                <div class="widget-title">Portfolio Drawdown Analysis (Underwater Plot)</div>
+                <div class="chart-legend" id="dd-legend"></div>
+                <div class="chart-wrap chart-h300">
+                    <canvas id="ddChart"></canvas>
+                </div>
+            </div>
+            <div class="widget">
+                <div class="widget-title">Monte Carlo portfolios</div>
+                <p id="mc-count" style="font-size:0.8rem; color:var(--ft-text-muted); margin:0 0 0.5rem;"></p>
+                <div class="chart-wrap chart-h300">
+                    <canvas id="efChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Radar + Correlation Heatmap ── -->
+        <div class="chart-grid-2" style="margin-bottom:1.5rem;">
+            <div class="widget">
+                <div class="widget-title">Portfolio Risk Radar</div>
+                <div class="chart-wrap chart-h300" style="max-width:360px; margin-inline:auto;">
+                    <canvas id="radarChart"></canvas>
+                </div>
+                <p style="font-size:0.75rem; color:var(--ft-text-muted); margin-top:0.5rem; text-align:center;">Scores range from 0 to 10. Higher scores indicate higher returns or ratios, lower volatility, or smaller drawdowns.</p>
+            </div>
+            <div class="widget">
+                <div class="widget-title">11×11 ETF Correlation Heatmap</div>
+                <div id="heatmap-container" style="overflow-x:auto; max-width:100%;"></div>
+            </div>
+        </div>
+
+        <!-- ── Weight Comparison Bar Chart ── -->
+        <div class="section-head">
+            <h2>Weight Allocation Comparison</h2>
+        </div>
+        <div class="widget" style="margin-bottom:1.5rem;">
+            <div class="chart-wrap chart-h300">
+                <canvas id="weightChart"></canvas>
+            </div>
+        </div>
+
+        <!-- ── Individual ETF Stats ── -->
+        <div class="section-head">
+            <h2>Individual Asset Performance Statistics</h2>
+        </div>
+        <div class="etf-stat-grid" id="etf-stat-grid"></div>
+
+        <!-- Regenerate Note -->
+        <div class="regen-note">
+            <span>Market simulation and portfolio weights are calculated live using the latest daily price matrix from the NSE.</span>
+            <button class="regen-btn" onclick="loadCompareData(true)">Force Live Re-optimization</button>
+        </div>
+
+        <!-- Disclaimer -->
+        <div id="cmp-rf-disclosure" style="margin-top:1.5rem; padding:1rem 1.5rem; background:var(--ft-paper-card);
+                    border:1px solid var(--ft-border); border-radius:3px;
+                    font-size:0.78rem; color:var(--ft-text-muted); line-height:1.6;">
+            <strong style="color:var(--ft-navy);">Financial Times Quantitative Disclosure:</strong>
+            Analysis is computed with historical trading daily returns (2019 to present). Past performance is not indicative of future returns. Educational research under NISM Research Analyst Series 15. Risk-free benchmark: 6.11% p.a. (RBI 91-Day T-Bill).
+        </div>
+    </div>
+        <section class="widget study" aria-labelledby="study-title">
+          <h2 id="study-title">Historical strategy tests</h2>
+          <p id="study-date"></p>
+          <label>Holding period <select id="study-years" aria-label="Holding period">
+            <option value="1">1 year</option><option value="3">3 years</option><option value="5" selected>5 years</option>
+          </select></label>
+          <div aria-live="polite" id="study-out"></div>
+          <h3>Market stress tests</h3>
+          <label>Event <select id="study-event"></select></label>
+          <p id="event-out" aria-live="polite"></p>
+          <details><summary>How to read these tests</summary>
+            <p>Each quarterly start uses earlier prices and the last available RBI 91-day bill yield. Funds need 253 earlier quotes. The eligible list changes over time and includes a Mid150 proxy. Five-year starts exclude Pharma due to limited training history. Overlapping periods share much of the same data.</p>
+            <p>Holding gains assume ₹1 lakh invested in fractional units without rebalancing, 0.05% execution cost per side, estimated fees and a simplified tax scenario using a 30% slab and unused equity exemption. Actual taxes vary. Drawdown measures the largest fall from a peak before exit costs.</p>
+            <p>Each event uses a fresh portfolio calculated before that period. Event returns are before fees and tax. Historical outcomes cannot predict future losses.</p>
+          </details>
+        </section>
+
+</div>
+
+<script type="module">
+import study from './src/validation.json';
+const byId = id => document.getElementById(id);
+const strategies = {sharpe:'Max Sharpe', minvol:'Minimum Volatility', equal:'Equal Weight'};
+const percentStudy = x => (100*x).toFixed(2)+'%';
+byId('study-date').textContent = 'Study through '+study.asOf+' · Portfolios calculated at each historical start, separate from today’s weights.';
+function showStudy(){
+  const data = study.holds[byId('study-years').value];
+  byId('study-out').innerHTML = '<p>'+data.equal.count+' overlapping starts · Cumulative gains after estimated costs and tax</p><div class="study-grid">'+
+    Object.entries(strategies).map(([key,name])=>{
+      const r=data[key];
+      return '<article><b>'+name+'</b><strong>'+percentStudy(r.median)+'</strong>Median gain<br>Worst ending return '+percentStudy(r.worst)+'<br>Worst drawdown '+percentStudy(r.drawdown)+'<br>Losses in '+r.losses+' of '+r.count+' starts</article>';
+    }).join('')+'</div>';
+}
+const eventSelect=byId('study-event');
+for(const dates of Object.keys(study.events)) eventSelect.add(new Option(dates,dates));
+function showEvent(){
+  byId('event-out').textContent='Before costs and taxes · '+Object.entries(strategies).map(([key,name])=>name+' '+percentStudy(study.events[eventSelect.value][key])).join(' · ');
+}
+byId('study-years').onchange=showStudy;
+eventSelect.onchange=showEvent;
+showStudy();
+showEvent();
+
+let charts = {};
+let compareData = null;
+let growthView = 'portfolios';
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function ftChartDefaults() {
+    return {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: '#0C2340',
+                borderColor: '#D8C7B5',
+                borderWidth: 1,
+                titleColor: '#FFF1E5',
+                bodyColor: '#FFFFFF',
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: '#5A5047', font: { size: 10, family: 'Inter' } },
+                grid:  { color: '#E9D5C3' }
+            },
+            y: {
+                ticks: { color: '#5A5047', font: { size: 10, family: 'JetBrains Mono' } },
+                grid:  { color: '#E9D5C3' }
+            }
+        }
+    };
+}
+
+/* ── Scorecards ── */
+function renderScorecards(data) {
+    const keys = ['maxsharpe', 'minvol', 'equal'];
+    const classes = { maxsharpe: 'sc-gold', minvol: 'sc-blue', equal: 'sc-grey' };
+    const badges  = { maxsharpe: 'badge-gold', minvol: 'badge-blue', equal: 'badge-grey' };
+    const subtitles = {
+        maxsharpe: 'Best risk-adjusted returns (Growth engine)',
+        minvol:    'Lowest volatility portfolio (Capital protection)',
+        equal:     'Naive 1/N allocation benchmark',
+    };
+    const tickers = data.tickers;
+    const colors  = data.colors;
+    const etfColorMap = Object.fromEntries(tickers.map((t, i) => [t, colors[i]]));
+
+    const grid = document.getElementById('scorecard-grid');
+    if (!grid) return;
+
+    grid.innerHTML = keys.map((key) => {
+        const p = data.portfolios[key];
+        const m = p.metrics;
+        const w = p.weights;
+        const isWinner = key === 'maxsharpe';
+
+        const segments = tickers.map(t => ({
+            name: t, pct: w[t] || 0, color: etfColorMap[t]
+        })).filter(s => s.pct > 0);
+
+        const segHtml = segments.map(s =>
+            `<div style="width:${s.pct}%; background:${s.color}; height:100%;"></div>`
+        ).join('');
+
+        const legHtml = segments.map(s =>
+            `<div class="sc-leg-item">
+                <div class="sc-leg-dot" style="background:${s.color}"></div>
+                ${s.name} ${s.pct.toFixed(1)}%
+            </div>`
+        ).join('');
+
+        return `
+        <div class="scorecard ${classes[key]}">
+            ${isWinner ? '<span class="sc-winner-badge">Recommended</span>' : ''}
+            <span class="sc-badge ${badges[key]}">${p.name}</span>
+            <div class="sc-title">${p.name}</div>
+            <div class="sc-subtitle">${subtitles[key]}</div>
+            <div class="sc-metrics">
+                <div class="sc-metric">
+                    <div class="sc-metric-label">Ann. Return</div>
+                    <div class="sc-metric-val ${m.return > 0 ? 'text-green' : 'text-red'}">${m.return.toFixed(2)}%</div>
+                </div>
+                <div class="sc-metric">
+                    <div class="sc-metric-label">Volatility</div>
+                    <div class="sc-metric-val">${m.vol.toFixed(2)}%</div>
+                </div>
+                <div class="sc-metric">
+                    <div class="sc-metric-label">Sharpe Ratio</div>
+                    <div class="sc-metric-val text-gold">${m.sharpe.toFixed(4)}</div>
+                </div>
+                <div class="sc-metric">
+                    <div class="sc-metric-label">Sortino Ratio</div>
+                    <div class="sc-metric-val">${m.sortino.toFixed(4)}</div>
+                </div>
+                <div class="sc-metric">
+                    <div class="sc-metric-label">Max Drawdown</div>
+                    <div class="sc-metric-val text-red">${m.max_dd.toFixed(2)}%</div>
+                </div>
+                <div class="sc-metric">
+                    <div class="sc-metric-label">CVaR 95% (Tail)</div>
+                    <div class="sc-metric-val text-red">${m.cvar_95.toFixed(2)}%</div>
+                </div>
+            </div>
+            <div class="sc-weights">
+                <div class="sc-w-bar-wrap">${segHtml}</div>
+                <div class="sc-legend">${legHtml}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+/* ── Head-to-Head Comparison Table ── */
+function renderCompareTable(data) {
+    const ports = data.portfolios;
+    const sh = ports.maxsharpe.metrics;
+    const mv = ports.minvol.metrics;
+    const eq = ports.equal.metrics;
+
+    const rfLabel = (data.meta && typeof data.meta.rf === 'number') ? data.meta.rf.toFixed(2) : '6.11';
+    const disc = document.getElementById('cmp-rf-disclosure');
+    if (disc) {
+        disc.innerHTML = `<strong style="color:var(--ft-navy);">Financial Times Quantitative Disclosure:</strong> Analysis is computed with historical trading daily returns (2019 to present). Past performance is not indicative of future returns. Educational research under NISM Research Analyst Series 15. Risk-free benchmark: ${rfLabel}% p.a. (RBI 91-Day T-Bill).`;
+    }
+
+    const rows = [
+        { label: 'Expected Annual Return', sh: sh.return, mv: mv.return, eq: eq.return, fmt: v => `${v.toFixed(2)}%`, best: 'highest' },
+        { label: 'Annual Volatility (Risk)', sh: sh.vol, mv: mv.vol, eq: eq.vol, fmt: v => `${v.toFixed(2)}%`, best: 'lowest' },
+        { label: `Sharpe Ratio (Rf = ${rfLabel}%)`, sh: sh.sharpe, mv: mv.sharpe, eq: eq.sharpe, fmt: v => v.toFixed(4), best: 'highest' },
+        { label: 'Sortino Ratio (Downside)', sh: sh.sortino, mv: mv.sortino, eq: eq.sortino, fmt: v => v.toFixed(4), best: 'highest' },
+        { label: 'Max Historical Drawdown', sh: sh.max_dd, mv: mv.max_dd, eq: eq.max_dd, fmt: v => `${v.toFixed(2)}%`, best: 'highest' },
+        { label: 'Calmar Ratio (Ret / MaxDD)', sh: sh.calmar, mv: mv.calmar, eq: eq.calmar, fmt: v => v.toFixed(4), best: 'highest' },
+        { label: 'Daily Value at Risk (VaR 95%)', sh: sh.var_95, mv: mv.var_95, eq: eq.var_95, fmt: v => `${v.toFixed(2)}%`, best: 'highest' },
+        { label: 'Conditional VaR (CVaR 95%)', sh: sh.cvar_95, mv: mv.cvar_95, eq: eq.cvar_95, fmt: v => `${v.toFixed(2)}%`, best: 'highest' },
+    ];
+
+    const tbody = document.getElementById('cmp-tbody');
+    if (!tbody) return;
+
+    tbody.innerHTML = rows.map(row => {
+        const nums = [row.sh, row.mv, row.eq];
+        const bestVal = row.best === 'highest' ? Math.max(...nums) : Math.min(...nums);
+
+        const cell = (v, key) => {
+            const isBest = v === bestVal;
+            const portColor = key === 'sh' ? 'best-gold' : key === 'mv' ? 'best-blue' : '';
+            const numClass = typeof v === 'number' && v < 0 ? 'neg-val' : '';
+            return `<td data-label="${{sh: 'Max Sharpe', mv: 'Min Volatility', eq: 'Equal Weight'}[key]}" class="${isBest ? `best-cell ${portColor}` : numClass}">
+                ${row.fmt(v)} ${isBest ? '✓' : ''}
+            </td>`;
+        };
+
+        return `<tr>
+            <td>${row.label}</td>
+            ${cell(row.sh, 'sh')}
+            ${cell(row.mv, 'mv')}
+            ${cell(row.eq, 'eq')}
+        </tr>`;
+    }).join('');
+}
+
+/* ── Growth Chart ── */
+function buildGrowthDatasets(data) {
+    const all = [];
+    const portMap = {
+        maxsharpe: { label: 'Max Sharpe',    color: '#0C2340', width: 2.8, dash: [] },
+        minvol:    { label: 'Min Volatility', color: '#00665E', width: 2.5, dash: [] },
+        equal:     { label: 'Equal Weight',   color: '#990F3D', width: 2, dash: [4,3] },
+    };
+    const etfKeys = data.tickers;
+
+    if (growthView === 'portfolios' || growthView === 'all') {
+        Object.entries(portMap).forEach(([key, cfg]) => {
+            all.push({
+                label: cfg.label, data: data.growth[key],
+                borderColor: cfg.color, backgroundColor: 'transparent',
+                borderWidth: cfg.width, borderDash: cfg.dash,
+                pointRadius: 0, tension: 0.1,
+            });
+        });
+    }
+    if (growthView === 'etfs' || growthView === 'all') {
+        etfKeys.forEach((t, i) => {
+            if (!Array.isArray(data.growth[t])) return;
+            all.push({
+                label: t, data: data.growth[t],
+                borderColor: data.colors[i], backgroundColor: 'transparent',
+                borderWidth: 1.5, borderDash: [2,2],
+                pointRadius: 0, tension: 0.1,
+            });
+        });
+    }
+    return all;
+}
+
+const hiddenGrowth = new Set();
+let growthRequest = 0;
+let historyCache;
+for (const id of ['growth-period','growth-mode','growth-year']) {
+    byId(id).onchange = () => { if (id === 'growth-period') hiddenGrowth.clear(); renderGrowthChart(compareData); };
+}
+async function renderGrowthChart(data) {
+    const request = ++growthRequest;
+    const note = byId('growth-note');
+    const legendEl = byId('growth-legend');
+    const year = byId('growth-year');
+    const years = [...new Set(data.dates.map(d => d.slice(0,4)))];
+    if (year.length !== years.length || year.options[0]?.value !== years[0]) {
+        year.replaceChildren(...years.map(y => new Option(y,y)));
+    }
+    byId('fund-starts').replaceChildren(...data.tickers.map(t => {
+        const row = document.createElement('div');
+        const idx = data.growth[t]?.findIndex(Number.isFinite);
+        row.textContent = t + ' · ' + (data.historySources?.[t] || '') + ' · ' + (data.dates[idx] || 'Unavailable');
+        return row;
+    }));
+    byId('growth-controls').hidden = growthView !== 'etfs';
+    byId('mode-wrap').hidden = growthView === 'portfolios';
+    const period = growthView === 'etfs' ? byId('growth-period').value : 'full';
+    byId('year-wrap').hidden = period !== 'full';
+    let labels = data.dates;
+    let datasets = buildGrowthDatasets(data);
+    if (period !== 'full') {
+        destroyChart('growthChart');
+        legendEl.replaceChildren();
+        note.textContent = 'Loading ETF price history…';
+        try {
+            if (historyCache?.period !== period || Date.now()-historyCache.time > 180000) {
+                const response = await fetch('/api/history?period=' + period + '&daily=1');
+                if (!response.ok) throw Error();
+                const funds = Object.values(await response.json()).filter(d => d.dates?.length && d.normalised?.length);
+                if (request !== growthRequest) return;
+                if (!funds.length) throw Error();
+                historyCache = {period, funds, time:Date.now()};
+            }
+            const {funds} = historyCache;
+            labels = [...new Set(funds.flatMap(d => d.dates))].sort();
+            datasets = funds.map(d => {
+                const values = new Map(d.dates.map((date,i) => [date,d.normalised[i]]));
+                return {label:d.name, data:labels.map(date => values.get(date) ?? null),
+                    borderColor:d.color, borderWidth:2, pointRadius:0, tension:0.1, spanGaps:true};
+            });
+        } catch {
+            if (request === growthRequest) note.textContent = 'ETF history unavailable. Choose another period or try again.';
+            return;
+        }
+    }
+    const common = growthView !== 'portfolios' && byId('growth-mode').value === 'common';
+    const visible = datasets.filter(ds => !hiddenGrowth.has(ds.label));
+    const selected = labels.map((date,i) => i).filter(i =>
+        (period !== 'full' || labels[i].slice(0,4) >= year.value) &&
+        (!common || visible.every(ds => Number.isFinite(ds.data[i]))));
+    labels = selected.map(i => labels[i]);
+    datasets.forEach(ds => {
+        ds.hidden = hiddenGrowth.has(ds.label);
+        ds.spanGaps = true;
+        const base = ds.data[selected.find(i => Number.isFinite(ds.data[i]))];
+        ds.data = selected.map(i => Number.isFinite(ds.data[i]) && base > 0
+            ? Number((100 * ds.data[i] / base).toFixed(4)) : null);
+    });
+    const late = [];
+    legendEl.replaceChildren();
+    datasets.forEach(ds => {
+        const start = ds.data.findIndex(Number.isFinite);
+        if (!ds.hidden && start > 0) late.push(ds.label + ' from ' + labels[start]);
+        const button = document.createElement('button');
+        button.className = 'legend-item';
+        button.setAttribute('aria-pressed', String(!ds.hidden));
+        button.onclick = () => {
+            if (ds.hidden) hiddenGrowth.delete(ds.label);
+            else if (visible.length > 1) hiddenGrowth.add(ds.label);
+            renderGrowthChart(data);
+        };
+        const dot = document.createElement('span');
+        dot.className = 'legend-dot';
+        dot.style.background = ds.borderColor;
+        button.append(dot,ds.label);
+        legendEl.append(button);
+    });
+    if (!labels.length || !visible.length) {
+        destroyChart('growthChart');
+        note.textContent = 'No shared dates. Change the selected funds or choose available history.';
+        return;
+    }
+    note.textContent = labels[0] + ' – ' + labels.at(-1) +
+        (common ? ' · Selected series share the same trading dates.' : '') +
+        (growthView !== 'etfs' ? ' · Portfolios use today’s weights, rebalanced daily across available funds.' : '') +
+        (growthView !== 'portfolios' ? ' · Each ETF starts at ₹100 on its first available date.' : '') +
+        (late.length ? ' Shorter histories: ' + late.join(' · ') : '');
+    destroyChart('growthChart');
+    const opts = ftChartDefaults();
+    opts.interaction = { mode: 'index', intersect: false };
+    opts.plugins.tooltip.callbacks = { label: ctx => ` ${ctx.dataset.label}: ₹${ctx.parsed.y.toFixed(2)}` };
+    opts.scales.y.title = { display: true, text: 'Value (₹100 Invested)', color: '#5A5047', font: { size: 10, weight: 'bold' } };
+
+    if (labels.length > 30) {
+        const dates = labels;
+        labels = dates.map(date => Date.parse(date));
+        opts.scales.x.type = 'linear';
+        opts.scales.x.min = labels[0];
+        opts.scales.x.max = labels.at(-1);
+        opts.scales.x.ticks.callback = value => new Date(value).toISOString().slice(0,10);
+        opts.plugins.tooltip.callbacks.title = items => dates[items[0].dataIndex];
+    }
+    charts['growthChart'] = new Chart(
+        document.getElementById('growthChart').getContext('2d'),
+        { type: 'line', data: { labels, datasets }, options: opts }
+    );
+}
+
+window.setGrowthView = function(v) {
+    hiddenGrowth.clear();
+    growthView = v;
+    document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector(`.view-tab[onclick*="'${v}'"]`);
+    if (btn) btn.classList.add('active');
+    if (compareData) renderGrowthChart(compareData);
+};
+
+/* ── Drawdown Chart ── */
+function renderDrawdownChart(data) {
+    const labels = data.dates;
+    const portMap = {
+        maxsharpe: { label: 'Max Sharpe',    color: '#0C2340' },
+        minvol:    { label: 'Min Volatility', color: '#00665E' },
+        equal:     { label: 'Equal Weight',   color: '#990F3D' },
+    };
+    const datasets = Object.entries(portMap).map(([key, cfg]) => ({
+        label: cfg.label, data: data.drawdown[key],
+        borderColor: cfg.color,
+        backgroundColor: cfg.color + '15',
+        fill: true, borderWidth: 1.8,
+        pointRadius: 0, tension: 0.1,
+    }));
+
+    const legendEl = document.getElementById('dd-legend');
+    if (legendEl) {
+        legendEl.innerHTML = datasets.map(ds => `
+            <div class="legend-item"><div class="legend-dot" style="background:${ds.borderColor}"></div>${ds.label}</div>`
+        ).join('');
+    }
+
+    destroyChart('ddChart');
+    const opts = ftChartDefaults();
+    opts.plugins.tooltip.callbacks = { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}%` };
+    opts.scales.y.title = { display: true, text: 'Drawdown (%)', color: '#5A5047', font: { size: 10, weight: 'bold' } };
+
+    charts['ddChart'] = new Chart(
+        document.getElementById('ddChart').getContext('2d'),
+        { type: 'line', data: { labels, datasets }, options: opts }
+    );
+}
+
+/* ── Efficient Frontier Scatter ── */
+function renderEFChart(data) {
+    const mc = data.monte_carlo;
+    const step = Math.max(1, Math.ceil(mc.vols.length / 1000));
+    const mcVols = mc.vols.filter((_, i) => i % step === 0);
+    const mcRets = mc.returns.filter((_, i) => i % step === 0);
+    const mcSR   = mc.sharpes.filter((_, i) => i % step === 0);
+    document.getElementById('mc-count').textContent = mc.vols.length
+        ? `${mc.vols.length.toLocaleString('en-US')} simulated · ${mcVols.length.toLocaleString('en-US')} shown`
+        : 'Simulation data unavailable';
+    const maxSR  = Math.max(...mcSR);
+    const minSR  = Math.min(...mcSR);
+
+    const mcDataset = {
+        label: 'Monte Carlo Portfolios',
+        data: mcVols.map((v, i) => ({ x: v, y: mcRets[i] })),
+        backgroundColor: mcSR.map(sr => {
+            const t = (sr - minSR) / (maxSR - minSR || 1);
+            return `rgba(0, 102, 94, ${0.15 + t * 0.7})`;
+        }),
+        pointRadius: 2.2, pointHoverRadius: 4, showLine: false,
+    };
+
+    const portPoints = [
+        { key: 'maxsharpe', label: 'Max Sharpe',    color: '#0C2340', radius: 10, style: 'star' },
+        { key: 'minvol',    label: 'Min Vol',        color: '#00665E', radius: 9,  style: 'rect' },
+        { key: 'equal',     label: 'Equal',          color: '#990F3D', radius: 8,  style: 'triangle' },
+    ].map(p => ({
+        label: p.label,
+        data: [{ x: data.portfolios[p.key].metrics.vol, y: data.portfolios[p.key].metrics.return }],
+        backgroundColor: p.color, borderColor: '#FFF1E5', borderWidth: 2,
+        pointRadius: p.radius, pointStyle: p.style, showLine: false,
+    }));
+
+    destroyChart('efChart');
+    const opts = ftChartDefaults();
+    opts.plugins.tooltip.callbacks = {
+        label: ctx => ` ${ctx.dataset.label}: Ret ${ctx.parsed.y.toFixed(2)}%, Vol ${ctx.parsed.x.toFixed(2)}%`
+    };
+    opts.scales.x.title = { display: true, text: 'Volatility (Risk %)', color: '#5A5047', font: { size: 10, weight: 'bold' } };
+    opts.scales.y.title = { display: true, text: 'Expected Annual Return (%)', color: '#5A5047', font: { size: 10, weight: 'bold' } };
+
+    charts['efChart'] = new Chart(
+        document.getElementById('efChart').getContext('2d'),
+        { type: 'scatter', data: { datasets: [mcDataset, ...portPoints] }, options: opts }
+    );
+}
+
+/* ── Radar Chart ── */
+function renderRadarChart(data) {
+    const ports = data.portfolios;
+
+    function normalise(val, min, max, invertBad = false) {
+        const t = (val - min) / (max - min || 1);
+        return invertBad ? (1 - t) * 10 : t * 10;
+    }
+
+    const ret_vals  = [ports.maxsharpe.metrics.return, ports.minvol.metrics.return, ports.equal.metrics.return];
+    const vol_vals  = [ports.maxsharpe.metrics.vol,    ports.minvol.metrics.vol,    ports.equal.metrics.vol];
+    const sr_vals   = [ports.maxsharpe.metrics.sharpe, ports.minvol.metrics.sharpe, ports.equal.metrics.sharpe];
+    const dd_vals   = [Math.abs(ports.maxsharpe.metrics.max_dd), Math.abs(ports.minvol.metrics.max_dd), Math.abs(ports.equal.metrics.max_dd)];
+    const sor_vals  = [ports.maxsharpe.metrics.sortino,ports.minvol.metrics.sortino,ports.equal.metrics.sortino];
+
+    const mk = (vals, invert=false) => {
+        const mn = Math.min(...vals); const mx = Math.max(...vals);
+        return vals.map(v => normalise(v, mn, mx, invert));
+    };
+
+    const ret_n  = mk(ret_vals);
+    const vol_n  = mk(vol_vals, true);
+    const sr_n   = mk(sr_vals);
+    const dd_n   = mk(dd_vals, true);
+    const sor_n  = mk(sor_vals);
+
+    const labels = ['Return', 'Low Volatility', 'Sharpe', 'Low Drawdown', 'Sortino'];
+
+    const portCfgs = [
+        { key: 'maxsharpe', label: 'Max Sharpe',    color: '#0C2340', idx: 0 },
+        { key: 'minvol',    label: 'Min Volatility', color: '#00665E', idx: 1 },
+        { key: 'equal',     label: 'Equal Weight',   color: '#990F3D', idx: 2 },
+    ];
+
+    const datasets = portCfgs.map(p => ({
+        label: p.label,
+        data: [ret_n[p.idx], vol_n[p.idx], sr_n[p.idx], dd_n[p.idx], sor_n[p.idx]],
+        borderColor: p.color, backgroundColor: p.color + '20',
+        borderWidth: 2, pointRadius: 4, pointBackgroundColor: p.color,
+    }));
+
+    destroyChart('radarChart');
+    charts['radarChart'] = new Chart(
+        document.getElementById('radarChart').getContext('2d'),
+        {
+            type: 'radar',
+            data: { labels, datasets },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                scales: {
+                    r: {
+                        min: 0, max: 10,
+                        ticks: { stepSize: 2, color: '#5A5047', backdropColor: 'transparent', font: { size: 9, family: 'JetBrains Mono' } },
+                        grid:  { color: '#E9D5C3' },
+                        angleLines: { color: '#E9D5C3' },
+                        pointLabels: { color: '#0C2340', font: { size: 10, weight: 'bold' } },
+                    }
+                }
+            }
+        }
+    );
+}
+
+/* ── 11x11 ETF Correlation Heatmap (FT Racing Green & Claret) ── */
+function renderHeatmap(data) {
+    const labels = data.correlation.labels;
+    const matrix = data.correlation.matrix;
+    const n = labels.length;
+    const container = document.getElementById('heatmap-container');
+    if (!container) return;
+
+    function valToColor(v) {
+        if (v > 0) {
+            const t = Math.min(v, 1);
+            return `rgba(0, 102, 94, ${0.15 + t * 0.75})`;
+        } else {
+            const t = Math.min(Math.abs(v), 1);
+            return `rgba(153, 15, 61, ${0.15 + t * 0.75})`;
+        }
+    }
+
+    const shortLbl = l => l.replace('Bees', '').replace('GSec10Yr', 'GSec10');
+    const size = n >= 10 ? 40 : 48;
+    const rowLblW = 58;
+    const totalW = rowLblW + n * size + n * 3;
+    const html = `
+        <div class="correlation-picker">
+            <label>Correlations with<select>${labels.map((label, index) => `<option value="${index}">${label}</option>`).join('')}</select></label>
+            <div class="correlation-values"></div>
+        </div>
+        <div class="correlation-matrix" style="display:grid; grid-template-columns: ${rowLblW}px repeat(${n}, ${size}px); gap:3px; min-width:${totalW}px; align-items:center; justify-content:start; font-size:0.68rem;">
+            <div></div>
+            ${labels.map(l => `<div style="text-align:center; color:var(--ft-navy); font-weight:700; padding:3px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${l}">${shortLbl(l)}</div>`).join('')}
+            ${matrix.map((row, ri) => `
+                <div style="color:var(--ft-navy); font-weight:700; padding-right:8px; white-space:nowrap; text-align:right;" title="${labels[ri]}">${shortLbl(labels[ri])}</div>
+                ${row.map((v) => `
+                <div class="corr-cell" style="background:${valToColor(v)}; width:${size}px; height:${size}px; color:${Math.abs(v) > 0.45 ? '#FFF1E5' : 'var(--ft-navy)'};">
+                    ${v.toFixed(2)}
+                </div>`).join('')}
+            `).join('')}
+        </div>
+        <div style="margin-top:0.85rem; font-size:0.75rem; color:var(--ft-text-muted);">
+            <strong style="color:var(--ft-green);">Green</strong> = positive co-movement · <strong style="color:var(--ft-claret);">Red/Claret</strong> = negative correlation (effective hedging)
+        </div>`;
+    container.innerHTML = html;
+    const picker = container.querySelector('select');
+    const updateValues = () => {
+        const row = matrix[picker.selectedIndex] || [];
+        container.querySelector('.correlation-values').innerHTML = row.map((v, i) =>
+            `<div style="background:${valToColor(v)};color:${Math.abs(v) > 0.45 ? '#fff' : 'var(--ft-navy)'}">${labels[i]}<strong>${v.toFixed(2)}</strong></div>`
+        ).join('');
+    };
+    picker.addEventListener('change', updateValues);
+    updateValues();
+}
+
+/* ── Weight Bar Chart ── */
+function renderWeightChart(data) {
+    const tickers = data.tickers;
+    const colors  = data.colors;
+    const ports   = data.portfolios;
+    const keys    = ['maxsharpe', 'minvol', 'equal'];
+    const labels  = { maxsharpe: 'Max Sharpe', minvol: 'Min Vol', equal: 'Equal Weight' };
+
+    const datasets = tickers.map((t, i) => ({
+        label: t,
+        data: keys.map(k => ports[k].weights[t] || 0),
+        backgroundColor: colors[i],
+        borderRadius: 2, borderWidth: 0,
+    }));
+
+    destroyChart('weightChart');
+    const opts = ftChartDefaults();
+    opts.plugins.tooltip.callbacks = { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%` };
+    opts.scales.x.stacked = false;
+    opts.scales.y.stacked = false;
+    opts.scales.y.title = { display: true, text: 'Allocation Weight (%)', color: '#5A5047', font: { size: 10, weight: 'bold' } };
+    opts.scales.y.max = 50;
+    opts.plugins.legend = {
+        display: true,
+        position: 'bottom',
+        labels: { color: '#0C2340', font: { size: 10, family: 'Inter' }, boxWidth: 10, padding: 12 }
+    };
+
+    charts['weightChart'] = new Chart(
+        document.getElementById('weightChart').getContext('2d'),
+        {
+            type: 'bar',
+            data: { labels: keys.map(k => labels[k]), datasets },
+            options: opts
+        }
+    );
+}
+
+/* ── Individual ETF Stats ── */
+function renderETFStats(data) {
+    const grid = document.getElementById('etf-stat-grid');
+    if (!grid) return;
+    const stats = Array.isArray(data?.asset_stats) ? data.asset_stats : [];
+    grid.innerHTML = stats.map(s => `
+        <div class="etf-stat-card" style="border-left: 3px solid ${s.color};">
+            <div class="etf-stat-name" style="color:var(--ft-navy);">${s.name}</div>
+            <div class="etf-stat-rows">
+                ${[
+                    ...(Number.isFinite(s.lt_return) && Number.isFinite(s.ewma_return) ? [
+                        ['Long-term annual estimate (65%)', `${s.lt_return}%`, 'var(--ft-navy)'],
+                        ['Recent-weighted annual estimate (35%)', `${s.ewma_return}%`, 'var(--ft-navy)'],
+                    ] : []),
+                    ['Blended annual estimate',  `${s.ann_return}%`,  s.ann_return > 0 ? 'var(--ft-green)' : 'var(--ft-claret)'],
+                    ['Ann. Volatility', `${s.ann_vol}%`,    'var(--ft-navy)'],
+                    ['Sharpe Ratio',    `${s.sharpe}`,      'var(--ft-navy)'],
+                    ['Max Drawdown',    `${s.max_dd}%`,     'var(--ft-claret)'],
+                    ['Available-history return', `${s.total_return}%`, s.total_return > 0 ? 'var(--ft-green)' : 'var(--ft-claret)'],
+                    ['Best Day',        `+${s.best_day}%`,  'var(--ft-green)'],
+                    ['Worst Day',       `${s.worst_day}%`,  'var(--ft-claret)'],
+                ].map(([lbl, val, col]) => `
+                <div class="etf-stat-row">
+                    <span class="etf-stat-lbl">${lbl}</span>
+                    <span style="font-weight:700; color:${col};">${val}</span>
+                </div>`).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
+/* ── Dataset Toggle ── */
+window.toggleDs = function(chartId, label) {
+    const chart = charts[chartId];
+    if (!chart) return;
+    const ds = chart.data.datasets.find(d => d.label === label);
+    if (ds) { ds.hidden = !ds.hidden; chart.update(); }
+};
+
+/* ── Normalize API payload across serverless JS & Python responses ── */
+function normalizeComparePayload(raw) {
+    const defaultTickers = ['GoldBees', 'Mid150Bees', 'Nasdaq100', 'ITBees', 'JuniorBees', 'NiftyBees', 'PharmaBees', 'BankBees', 'SilverBees', 'GSec10Yr', 'LiquidBees'];
+    const defaultColors  = ['#B8860B', '#00665E', '#4A3E72', '#2563EB', '#990F3D', '#0C2340', '#059669', '#D97706', '#8899A6', '#B83280', '#5B6B82'];
+    const tickers = Array.isArray(raw.tickers) && raw.tickers.length ? raw.tickers : defaultTickers;
+    const colors  = Array.isArray(raw.colors) && raw.colors.length ? raw.colors : defaultColors.slice(0, tickers.length);
+
+    const portfolios = {};
+    ['maxsharpe', 'minvol', 'equal'].forEach((k) => {
+        const src = (raw.portfolios && raw.portfolios[k]) || {};
+        const rawW = src.weights || {};
+        const maxW = Math.max(0, ...Object.values(rawW));
+        const scale = maxW > 0 && maxW <= 1.01 ? 100 : 1;
+        const weights = {};
+        tickers.forEach((t) => { weights[t] = Number(((rawW[t] || 0) * scale).toFixed(2)); });
+        const m = src.metrics || {};
+        portfolios[k] = {
+            ...src,
+            weights,
+            metrics: {
+                return: Number(m.return ?? 0),
+                vol: Number(m.vol ?? 0),
+                sharpe: Number(m.sharpe ?? 0),
+                sortino: Number(m.sortino ?? 0),
+                max_dd: Number(m.max_dd ?? 0),
+                calmar: Number(m.calmar ?? 0),
+                var_95: Number(m.var_95 ?? ((m.cvar_95 ?? -1.0) * 0.7).toFixed(2)),
+                cvar_95: Number(m.cvar_95 ?? -1.0),
+            }
+        };
+    });
+
+    const dates = raw.dates || (raw.series && raw.series.dates) || [];
+    const growth = { ...raw.growth, ...raw.series?.growth };
+    const drawdown = (raw.series && raw.series.drawdown) || raw.drawdown || { maxsharpe: [], minvol: [], equal: [] };
+
+    let mc = raw.monte_carlo;
+    if (!mc && Array.isArray(raw.frontier)) {
+        mc = {
+            vols: raw.frontier.map(p => p.vol),
+            returns: raw.frontier.map(p => p.return),
+            sharpes: raw.frontier.map(p => p.sharpe),
+        };
+    }
+    mc = mc || { vols: [], returns: [], sharpes: [] };
+
+    const corr = raw.correlation || {};
+    return {
+        ...raw,
+        tickers,
+        colors,
+        portfolios,
+        dates,
+        growth,
+        drawdown,
+        monte_carlo: mc,
+        correlation: {
+            labels: corr.labels || corr.assets || tickers,
+            matrix: corr.matrix || [],
+        },
+        asset_stats: Array.isArray(raw.asset_stats) ? raw.asset_stats : [],
+    };
+}
+
+/* ── Load & Render All ── */
+function applyCompareRender(raw) {
+    const data = normalizeComparePayload(raw);
+    compareData = data;
+
+    // Chart.js measures its parent during initialization.
+    const content = document.getElementById('cmp-content');
+    content.style.display = 'block';
+    renderScorecards(data);
+    renderCompareTable(data);
+    renderGrowthChart(data);
+    renderDrawdownChart(data);
+    renderEFChart(data);
+    renderRadarChart(data);
+    renderHeatmap(data);
+    renderWeightChart(data);
+    renderETFStats(data);
+
+    const status = document.getElementById('data-status');
+    const loading = document.getElementById('cmp-loading');
+    const meta = data.meta;
+    if (status) {
+        status.textContent = `Data: ${meta.start} → ${meta.end} · ${meta.n_days} Trading Days`;
+    }
+    if (loading) loading.style.display = 'none';
+}
+
+async function loadCompareData(force = false) {
+    const loading = document.getElementById('cmp-loading');
+    const content = document.getElementById('cmp-content');
+    const status = document.getElementById('data-status');
+
+    let cachedRaw = null;
+    if (!force) {
+        try {
+            const c = localStorage.getItem('etf_optima_hybrid_v8');
+            if (c) {
+                const parsed = JSON.parse(c);
+                if (Date.now() - parsed.ts <= 30 * 60 * 1000 && parsed.data?.portfolios) {
+                    cachedRaw = parsed.data;
+                    applyCompareRender(cachedRaw);
+                }
+            }
+        } catch (_) {}
+    }
+
+    if (!cachedRaw) {
+        if (loading) loading.style.display = 'flex';
+        if (content) content.style.display = 'none';
+        if (status) status.textContent = 'Loading live data…';
+    }
+
+    const url = force ? '/api/compare?refresh=1' : '/api/compare?model=8';
+    try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const raw = await res.json();
+        if (raw.error) throw new Error(raw.error);
+
+        try {
+            localStorage.setItem('etf_optima_hybrid_v8', JSON.stringify({ ts: Date.now(), data: raw }));
+        } catch (_) {}
+        applyCompareRender(raw);
+
+    } catch (err) {
+        if (cachedRaw) return;
+        if (content) content.style.display = 'none';
+        if (loading) {
+            loading.innerHTML = `
+                <div style="text-align:center; color:var(--ft-claret);">
+                    <p style="font-weight:700; margin-bottom:0.5rem; font-size:1.1rem;">Analysis temporary delay: ${err.message}</p>
+                    <p style="font-size:0.82rem; color:var(--ft-text-muted); margin-bottom:1.5rem;">
+                        Serverless optimizer is warming up. Please wait 15 seconds and retry.
+                    </p>
+                    <button onclick="loadCompareData()" class="btn btn-primary" style="padding:0.5rem 1.4rem;">
+                        Retry Analysis
+                    </button>
+                </div>`;
+        }
+        if (status) status.textContent = 'Load failed';
+    }
+}
+
+window.loadCompareData = loadCompareData;
+loadCompareData();
+</script>
+    <script type="module" src="/src/traffic.js"></script>
+</body>
+</html>

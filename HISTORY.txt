@@ -1,0 +1,113 @@
+2026-07-30  f6a31fe  Initial commit: Indian ETF Portfolio Optimization Project
+2026-08-03  12a7cb3  Fix text overlapping and formatting issues in PDF
+2026-08-03  d35b686  Update PDF with fixed layout
+2026-08-03  f83fa20  Fix layout collisions on Pages 4 and 5
+2026-08-03  282efe4  Add premium Vite frontend and Vercel deployment setup
+2026-08-03  32acae2  Add Vercel Serverless Function to dynamically generate live PDF reports
+2026-08-03  236d42b  Fix dynamic date evaluation in Vercel Serverless Function
+2026-08-03  1fefda9  Add live ETF price tracker dashboard using Vercel API and yfinance
+2026-08-03  cc58494  Update README with live Vercel dashboard link
+2026-08-03  ef22844  Add GitHub Actions workflow for Python package
+2026-08-04  12f0fb4  feat: major web overhaul — investment calculator, public-friendly UI, API bug fixes
+2026-08-04  578d63f  fix: add type="module" to script tag for proper Vite bundling
+2026-08-04  c8430bd  fix: expose setAmount/switchTab/showGenerating to window for onclick handlers
+2026-08-04  b6ed69f  Fix live demo link formatting in README
+2026-09-28  18c3999  refactor: add mpt_core shared engine, unit tests, Sortino/Calmar/CVaR, Nifty50 benchmark
+2026-09-29  42af4b3  feat: add Live Dashboard and Compare Dashboard
+2026-09-29  44103b1  fix: add vite.config.js multi-page entry points for dashboard & compare
+2026-09-29  2ae8421  feat: add Vercel dependency and integrate WACC metrics into MPT report generator
+2026-10-05  eb634a5  feat: Upgrade to v2.0 with 8-ETF Universe & Time Series Econometrics
+2026-10-05  06a8665  fix: Update frontend landing page to display 8-ETF metrics
+2026-10-05  8250aca  fix: Update frontend UI to display 8-ETF v2.0 stats
+2026-10-05  f7c5b95  fix: issues
+2026-10-05  ff07d1b  fix: Swap G-Sec ticker to SETF10GILT to fix data truncation and adjust PDF layout
+2026-10-05  7a8af42  refactor: Update UI to standard professional light theme and fix hardcoded allocations
+2026-10-05  3601268  fix: Revert to standard professional dark theme and retain 9-asset layout
+2026-10-05  6c8d352  style: Replace emojis with professional SVG icons
+2026-10-05  5443046  UI: Replace emojis with modern SVG icons across web interface
+2026-10-05  85bad06  feat: Add dynamic Excel Portfolio Wealth Model generator
+2026-10-05  9d4e6e8  fix: Expose downloadExcel globally for HTML button
+2026-10-05  0d6b602  Fix formatting and update section headers in README
+2026-10-05  8bc5c0c  docs: Add updated v2 notebook with full 9-ETF MPT source code
+2026-10-05  f59202c  Fix notebook report generation output and append execution call
+2026-10-06  f908458  docs: Add detailed technical workflow architecture diagram
+2026-10-06  2d30d71  Replace v2 PDF generator with v3 interactive notebook
+2026-10-06  a27629d  docs: Add Final Architecture Manual with flowchart and Vercel/Excel specs
+2026-10-06  46851ec  hgj
+2026-10-06  3b7df55  structure
+2026-10-06  bf36fde  docs: Completely revamp README with final v3.0 Robo-Advisor Architecture workflow
+2026-10-06  67b733a  uy
+2026-10-06  22b7f6f  docs: Update flowchart to accurately reflect 2019 start date instead of 5Y
+2026-10-06  cb87d63  chore: Clean up redundant scripts, remove binaries/backups, update gitignore
+2026-10-06  4014700  refactor: Consolidate duplicate doc builders into parameterized generate_docs.py CLI
+2026-10-06  84ed62f  fix: Resolve Mermaid parse error by removing parentheses from edge label
+2026-10-06  83129f3  fix: Remove ampersands and rounded brackets from Mermaid to prevent GitHub rendering issues
+2026-10-06  cca97a5  fix: Resolve flake8 linting errors causing GitHub Actions to fail
+2026-10-06  ad6fed5  fix: Restore full HTML content for v1, v2, and v3 documentation manuals inside generate_docs
+2026-10-06  f0defc8  strucyure
+2026-10-07  3a26322  model
+2026-10-07  862ca6b  feat: Add local execution block to mpt_core.py to run Stress Tests and Walk-Forward Backtester directly
+2026-10-07  145a701  refactor: Reorganize project structure by moving core python scripts to src/ and docs to docs/
+2026-10-07  a0a277f  Delete generate_v2_docs.py
+2026-10-09  415b9a4  fix: Relax strict requirements to allow Vercel uv builder to fetch pre-compiled wheels
+2026-11-17  8782b25  docs: Add scaling architecture spec and generated PDF roadmap
+2026-11-17  4b713ce  fix: Rebuild scaling roadmap PDF with ReportLab to eliminate overlapping text
+2026-11-17  a93a7f1  docs: Add standalone UI/UX redesign preview HTML file
+2026-11-17  5da774d  feat(db): Add PostgreSQL relational schema with RLS and check constraints
+2026-11-17  a52e1be  fix(git): Fix gitignore to allow tests/ directory unit tests
+2026-11-17  1e60cb9  feat(ui): Implement Financial Times newsprint and Oxford Navy design system
+2026-11-17  5e165fe  feat(optimizer): Integrate Option D execution schedule and quant telemetry drawer in FT theme
+2026-11-17  91cdd0e  feat(dashboard): Restyle live market dashboard and charts with FT theme and active period filters
+2026-11-17  8e18f61  feat(compare): Modernize compare studio and 9x9 correlation heatmap in FT palette
+2026-11-17  278c7d9  docs: Record SDD plan and FT hybrid UI previews
+2026-11-17  c9d2fc3  fix(deploy): Upgrade GitHub Actions python runner to v5, relax serverless requirements, and add vercel.json
+2026-11-17  afe0761  fix(build): Fix vite import.meta.dirname Node 18 incompatibility, add root build fallback, and prune serverless bundle
+2026-11-17  4eeeb3c  fix(serverless): Make scipy optional and remove from serverless dependencies to fix Vercel lambda size limit
+2026-11-17  319b3af  feat(release): v4.0 Financial Times redesign, Node.js edge serverless API, Neon Postgres integration, and comprehensive documentation
+2026-11-17  b775818  fix(build): Relax engines check and use universal Neon postgres driver for Vercel deployment compatibility
+2026-11-18  2fb4b7c  fix(deploy): Decouple Python requirements from web build and ensure vite is in dependencies for Vercel production build
+2026-11-18  c537b6f  Update README for Execution Depth and architecture heading
+2026-11-18  846c08a  fix(reports): Resolve 9-ticker crash in mpt_detailed_report, fix white pdf output path, add /api/excel serverless endpoint, and bundle public styles
+2026-11-18  cfc2331  fix(ui): Enforce color-scheme: light and pure white high-contrast background on investment input to eliminate mobile dark mode black box override
+2026-11-18  bc04422  feat(ui): Deploy v5.0 de-bloated institutional layout, auth dialog modal, and responsive fluid typography
+2026-11-18  63b5d6f  feat(ui): Deploy v5.1 modern Groww-style Demat execution cards, 3-stage pipeline, synced slider, and copy order basket
+2026-11-18  4381bc4  feat(ui): Fix compare a.map bug with 11-asset stats, add Google Sign-In, remove v5.0 and Option D jargon
+2026-11-18  2c20291  feat(report): Upgrade to 10-page vector PDF report with 10,000 Monte Carlo simulations, 11 ETF universe, and mobile light-mode fix
+2026-11-18  2ebf005  fix(pricing): Synchronize live NSE LTP between ticker cards and Demat calculator via canonical ticker mapping
+2026-12-03  36d31bc  feat(ui): Upgrade animations, in-place slider DOM patching, mobile-native touch/hover fixes, and copy alignment
+2026-12-03  82eaf99  fix(mobile,compare): Eliminate mobile horizontal overflow across all 3 pages, fix Compare Studio crash, add live slider fill and price card stagger
+2026-12-03  6a315e0  fix(styles): Style Sharpe visual bars and proj-grid cards, prevent flex input overflow, and bump CSS cache key
+2026-12-03  66f1b84  fix(compare): Increase 11x11 correlation heatmap cell size to 44px with zero text overlap
+2026-12-03  9abf906  Polish FT layout clutter, zero-weight bar stubs, seamless ticker tape, and heatmap spacing
+2026-12-03  b690466  Implement 3-layer hybrid EWMA+shrinkage quant engine across Python, notebooks, APIs, and fix Rs 100 execution projections
+2026-12-03  9b11fd9  Optimize page load speed and Vercel free-tier transfers (non-blocking fonts, deferred Chart.js, localStorage hydration, slim 5y history)
+2026-12-03  9228587  Wire Neon Auth (Google + Email) and persistent Neon Postgres portfolios
+2026-12-03  7a74d06  Automate live RBI 91D T-Bill rate, fix PDF typography/overlaps, and regenerate 10-page Hybrid PDF
+2026-12-03  06c258f  Bust stale localStorage hybrid cache and PDF download cache
+2026-12-03  e7c1584  Fix 6M/1Y dashboard chart truncation, preserve original v1 notebook, and execute v-02 Hybrid notebooks
+2026-12-03  db6f79d  Update README for 11-ETF Hybrid/Neon Auth/live RBI Rf and fix CI PDF test paths
+2026-12-07  ce3d80d  Fix 30-day history gate, JS Jacobi PSD projection, cap feasibility check, Sortino semi-deviation, and Uninvested Cash label
+2026-12-07  6d3047e  Exclude 0/1-price ETFs without aborting model and align JS zero-loss Sortino to 0
+2026-12-08  e62c13b  Fix mobile navigation, dashboard charts and portfolio comparison layouts
+2026-12-10  ed9c654  Show full ETF history and align dashboard periods
+2026-12-10  3d81aa3  Enforce ETF allocation caps and clarify the benchmark banner
+2026-12-10  dd3b5c3  Name the optimized strategies in the ETF cap label
+2026-12-11  dcd9784  Update market summary banner
+2026-12-11  dab64b2  Fix hybrid engine adjclose fallback, tail risk, history check, and MC cap
+2026-12-11  b4f3346  Correct split-distorted ETF returns and clarify holding projections
+2026-12-11  5be6bb4  Use shared hybrid statistics in current ETF notebooks
+2026-12-11  f800070  Align hybrid covariance estimators across Python and JavaScript
+2026-12-11  7c3e63b  Document allocation sensitivity and chronological validation
+2026-12-13  49c8fe8  Synchronize ETF return dates and add historical portfolio and stress comparisons
+2026-12-13  6aa0815  Make src importable when GitHub Actions runs the pytest executable
+2026-12-13  e06d69a  Compare ETF growth from a selected year or shared trading dates and show coverage
+2026-12-17  954ce7d  Confirm account sessions and display sign-up verification and callback failures
+2026-12-22  afc3bbb  Generate PDF and XLSX from calculator targets, restore saved holdings and correct dashboard statistics
+2026-12-22  71ff1e4  Include web model formulas, Monte Carlo and historical risk charts in dynamic reports
+2026-12-22  5f83bcf  Use shared ETF optimizer, split handling and reproducible study inputs in both v2 notebooks
+2026-12-22  1998801  Use shared ETF optimizer, split handling and reproducible study inputs in both v2 notebooks
+2026-12-22  1457e56  Merge remote-tracking branch 'origin/main'
+2026-12-22  d27d2ce  Match the ETF report’s print styling and include dated validation in both exports
+2026-12-23  cd92bd6  Organize reproducible ETF research, verify backtests and sample 10,000 portfolios
+2026-12-29  5898454  Add Neon verification, resend and password recovery with optional verified-account welcome email
+2026-12-29  b895a41  Add a verified-owner activity dashboard with aggregate account, portfolio and traffic counts

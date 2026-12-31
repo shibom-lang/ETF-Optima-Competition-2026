@@ -46,39 +46,36 @@
             color: var(--ft-navy);
             margin-bottom: 0.35rem;
         }
-        .hero-metrics-bar {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            background: var(--ft-paper-card);
-            border: 1px solid var(--ft-border);
-            padding: 0.75rem 1rem;
-            border-radius: var(--radius-sm);
-            margin-top: 1.25rem;
+        .model-summary, .project-files {
+            display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+            margin-top:1.25rem; gap:12px; text-align:left;
         }
-        @media (max-width: 680px) {
-            .hero-metrics-bar { grid-template-columns: 1fr 1fr; }
-            .h-metric:nth-child(2n) { border-right: none; padding-right: 0; }
+        .model-summary article, .project-files a {
+            background:var(--ft-paper-card); border:1px solid var(--ft-border);
+            border-radius:5px; padding:14px 18px; color:var(--ft-navy);
         }
-        .h-metric {
-            border-right: 1px solid var(--ft-border-subtle);
-            padding-right: 8px;
-            min-width: 0;
+        .model-summary h2, .project-files strong {
+            display:block; font:700 1.14rem/1.3 Newsreader,Georgia,serif;
+            margin:0 0 8px;
         }
-        .h-metric:last-child { border-right: none; }
-        .h-metric-label {
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: var(--ft-text-muted);
-            letter-spacing: 0.05em;
+        .model-summary dl { margin:0; }
+        .model-summary dl div {
+            display:flex; justify-content:space-between; gap:8px;
+            color:var(--ft-text-muted); font-size:13px; line-height:1.7;
         }
-        .h-metric-val {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--ft-navy);
-            font-variant-numeric: tabular-nums;
+        .model-summary dl div:first-child {
+            border-bottom:1px solid var(--ft-border-subtle); padding-bottom:5px; margin-bottom:5px;
+        }
+        .model-summary dd { margin:0; font:600 13px/1.7 'JetBrains Mono',monospace; color:var(--ft-navy); }
+        .model-summary dl div:first-child dd { color:var(--ft-green); font-size:15px; }
+        .summary-note { margin:10px 0 0; font-size:12px; color:var(--ft-text-muted); }
+        #project-reports { scroll-margin-top:130px; margin-bottom:2rem; }
+        .project-files a { display:flex; flex-direction:column; font-size:14px; text-decoration:none; }
+        .project-files span { color:var(--ft-text-muted); margin-bottom:12px; }
+        .project-files b { color:var(--ft-green); margin-top:auto; }
+        .project-files a:is(:hover,:focus-visible) { border-color:var(--ft-green); }
+        @media (max-width:900px) {
+            .model-summary, .project-files { grid-template-columns:minmax(0,1fr); }
         }
         /* High-contrast amount input */
         .amount-words-preview {
@@ -407,7 +404,7 @@
                         <span id="nav-auth-label">Sign In</span>
                     </button>
                     <button id="nav-signout-btn" class="btn-signin-nav" style="display:none;border-color:var(--ft-border-subtle);color:var(--ft-text-muted);" onclick="handleSignOut()">Sign Out</button>
-                    <a href="#report-section" class="nav-cta">Get Report</a>
+                    <a href="#report-section" class="nav-cta">Reports</a>
                 </nav>
             </div>
         </div>
@@ -434,24 +431,9 @@
                     <a href="/compare.html" class="btn btn-secondary">Compare Studio</a>
                 </div>
 
-                <div class="hero-metrics-bar">
-                    <div class="h-metric">
-                        <div class="h-metric-label">Hybrid Max Sharpe Return</div>
-                        <div class="h-metric-val" id="hero-ret-val">20.78% <span style="font-size:10px;color:var(--ft-green);">14.67% excess</span></div>
-                    </div>
-                    <div class="h-metric">
-                        <div class="h-metric-label">Hybrid Volatility</div>
-                        <div class="h-metric-val" id="hero-vol-val">12.73% <span style="font-size:10px;color:var(--ft-navy-soft);">σ</span></div>
-                    </div>
-                    <div class="h-metric">
-                        <div class="h-metric-label">Sharpe Ratio</div>
-                        <div class="h-metric-val" id="hero-sharpe-val">1.0986 <span style="font-size:10px;color:var(--ft-gold);">★ Opt</span></div>
-                    </div>
-                    <div class="h-metric">
-                        <div class="h-metric-label">95% Daily CVaR</div>
-                        <div class="h-metric-val" id="hero-cvar-val">-2.16% <span style="font-size:10px;color:var(--ft-claret);">Tail Risk</span></div>
-                    </div>
-                </div>
+                <div class="model-summary" role="group" aria-label="Portfolio estimates"></div>
+                <p class="summary-note">Estimates can change. Daily CVaR is the average return on the worst 5% of days.
+                    <a href="#project-reports">Download project reports ↓</a></p>
             </div>
         </section>
 
@@ -616,7 +598,7 @@
                             <h3 id="lab-heading"></h3>
                             <table><thead><tr><th>ETF</th><th>Invested</th><th>Shock</th><th>Change</th></tr></thead><tbody id="lab-rows"></tbody></table>
                             <p id="lab-insight"></p>
-                            <p>Before fees and taxes. <a href="#report-section">Download this scenario in PDF or Excel</a></p>
+                            <p>Before fees and taxes. <a href="#portfolio-downloads">Download this scenario in PDF or Excel</a></p>
                         </div>
                     </section>
                     <!-- MAX SHARPE ALLOCATION -->
@@ -845,10 +827,18 @@
         <!-- ═══════════════════════════════════════════════════════ -->
         <section id="report-section" class="report-section">
             <div class="container">
-                <div class="report-card glass-card">
+                <div id="project-reports">
+                    <h2 class="section-title">Project reports</h2>
+                    <div class="project-files">
+                        <a href="/reports/Project-history.pdf" download><strong>Project history</strong><span>How ETF Optima evolved and what the Resilience Lab added.</span><b>Download PDF ↓</b></a>
+                        <a href="/reports/Codex-evidence.pdf" download><strong>Codex evidence</strong><span>How Codex supported the eight stages of development.</span><b>Download PDF ↓</b></a>
+                        <a href="/reports/Technical-report.pdf" download><strong>Technical report</strong><span>Portfolio calculations, stress tests and model limitations.</span><b>Download PDF ↓</b></a>
+                    </div>
+                </div>
+                <div id="portfolio-downloads" style="scroll-margin-top:130px" class="report-card glass-card">
                     <div class="report-content">
                         <div>
-                            <h2 class="section-title">Institutional Report &amp; Data Model Downloads</h2>
+                            <h2 class="section-title">Your portfolio downloads</h2>
                             <p style="font-size:13.5px;color:var(--ft-text-muted);margin-bottom:1rem;">Both files use your calculator selection, including estimated share counts, remaining cash and the selected stress scenario.</p>
                             <p id="report-selection" style="font-weight:600;margin-bottom:1rem"></p>
                             <ul class="report-features">

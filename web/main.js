@@ -896,7 +896,6 @@ function syncSiteMetrics(data, fromCache = false) {
         const el = document.getElementById(id);
         if (el) el.innerHTML = html;
     };
-    const excess = ((sh.returnRate * 100) - liveRfPct).toFixed(2);
     const { end, rf, rf_source } = data?.meta || {};
     const hasLiveRate = !fromCache && !data?.stale_fallback && Number.isFinite(rf)
         && /^RBI (?:RSS )?Live\b/i.test(rf_source || '');
@@ -905,10 +904,21 @@ function syncSiteMetrics(data, fromCache = false) {
     if (dateField) dateField.textContent = end || '—';
     if (rateField) rateField.textContent = hasLiveRate ? `${rf.toFixed(2)}% per year` : '—';
     setHtml('sharpe-rf-note', `${liveRfPct.toFixed(2)}% p.a. RBI 91D T-Bill`);
-    setHtml('hero-ret-val', `${(sh.returnRate * 100).toFixed(2)}% <span style="font-size:10px;color:var(--ft-green);">${excess}% excess</span>`);
-    setHtml('hero-vol-val', `${(sh.vol * 100).toFixed(2)}% <span style="font-size:10px;color:var(--ft-navy-soft);">σ</span>`);
-    setHtml('hero-sharpe-val', `${sh.sharpe.toFixed(4)} <span style="font-size:10px;color:var(--ft-gold);">★ Opt</span>`);
-    setHtml('hero-cvar-val', `${(sh.cvar95 * 100).toFixed(2)}% <span style="font-size:10px;color:var(--ft-claret);">Tail Risk</span>`);
+    const summary = document.querySelector('.model-summary');
+    if (summary) {
+        const pct = value => Number.isFinite(value) ? (value * 100).toFixed(2) + '%' : '—';
+        summary.innerHTML = [['Max Sharpe', sh], ['Minimum Volatility', mv], ['Equal Weight', eq]]
+            .map(([name, model]) => `
+                <article>
+                    <h2>${name}</h2>
+                    <dl>
+                        <div><dt>Est. annual return</dt><dd>${pct(model.returnRate)}</dd></div>
+                        <div><dt>Annual volatility</dt><dd>${pct(model.vol)}</dd></div>
+                        <div><dt>Sharpe ratio</dt><dd>${Number.isFinite(model.sharpe) ? model.sharpe.toFixed(4) : '—'}</dd></div>
+                        <div><dt>95% daily CVaR</dt><dd>${pct(model.cvar95)}</dd></div>
+                    </dl>
+                </article>`).join('');
+    }
 
     const maxSr = Math.max(1.2, sh.sharpe, mv.sharpe, eq.sharpe);
     const setBar = (id, sr) => {

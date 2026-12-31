@@ -15,3 +15,9 @@ jobs:
       - run: npm --prefix web run build
         env:
           VITE_PUBLIC_DEMO: '1'
+      - name: Check public report downloads against the originals
+        run: |
+          for name in Project-history Codex-evidence Technical-report; do
+            grep -Fq "href=\"/reports/$name.pdf\" download" web/dist/index.html
+            cmp "docs/$name.pdf" "web/dist/reports/$name.pdf"
+          done

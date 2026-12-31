@@ -1,18 +1,18 @@
-# ETF Optima
+# ETF Optima Competition
 
-## December 2026 competition edition
+**Portfolio model research and validation**
 
-**Review period: December 6–29, 2026.** This edition evaluates the existing ETF Optima application. Its [source project](https://github.com/shibom-lang/MPT-Indian-ETF-Optimization/tree/b895a41) began in July 2026. The [development record](HISTORY.txt) distinguishes the original work from the December revisions.
+[Open the Resilience Lab](https://etf-optima-resilience-lab.vercel.app/#resilience) · [Sample PDF](web/public/MPT_Indian_ETF_Detailed_Report.pdf)
 
-The review covers matching trading dates, stock splits, portfolio limits, stress tests, annual trading costs, account access and export consistency. The allocation rules retain the 65/35 blend and 45% cap. The Python random portfolio sampler has a small numerical residual at the cap, with a maximum of 45.0000032% in the 10,000 draws using seed 42.
+## If my assumptions are wrong, how much could I lose?
 
-[Sample calculator report](web/public/MPT_Indian_ETF_Detailed_Report.pdf) · [Simulation methods and data](research/README.md)
+Choose a budget and an allocation rule. Select a market scenario or adjust individual fund prices. The lab shows the rupee impact on three whole-unit baskets, the contribution of each holding, the recovery needed and the single-fund fall that could cost 10% of the budget. Cash remains unchanged. PDF page 15 and the Excel Resilience sheet use the selected shock.
 
-The sample report uses INR 100,000 and the saved research prices through December 11. The export tests exercise the PDF and spreadsheet generators for all three strategies.
+For a quick check, set No change and confirm that the ending value matches the budget. Then move every price to −100%. Only uninvested cash should remain. Example shocks are hypothetical, with no probability attached.
 
-Compare three ways of allocating money across 11 Indian-listed ETFs. ETF Optima shows estimated risk and return, converts a budget into whole units, and lets readers examine how the rules behaved at different historical starting dates.
+## Scope
 
-[Open the website](https://web-six-zeta-72.vercel.app) · [Reproduce the research](research/README.md)
+This is an extension of [the existing ETF Optima application](https://github.com/shibom-lang/MPT-Indian-ETF-Optimization/tree/b895a41). The optimizer, historical studies, calculator and export engines are inherited. The interactive basket stress test, recovery and reverse stress calculations, linked exports and demo integration are additions. The demo disables account controls and traffic recording. Market dates distinguish live estimates from saved study inputs.
 
 ## What can an investor check?
 
@@ -74,10 +74,10 @@ Use Node.js 22.12+ and Python 3.11. From the repository root run
 
 ```bash
 npm --prefix web ci
-npm --prefix web run dev
+VITE_PUBLIC_DEMO=1 npm --prefix web run dev
 ```
 
-Vite serves the frontend. The local Vite server alone does not run the serverless routes. For end-to-end use, run the linked Vercel project with its environment configured. Keep credentials outside Git.
+Vite serves the frontend and the study snapshot. Use the calculator when live endpoints are unavailable. The local Vite server alone does not run the serverless routes. For end-to-end use, run the linked Vercel project with its environment configured. Keep credentials outside Git.
 
 ### Build and test
 
@@ -87,7 +87,7 @@ source .venv/bin/activate
 python -m pip install -r requirements-core.txt pytest
 python -m pytest -q
 node --test tests/*.test.mjs
-npm --prefix web run build
+VITE_PUBLIC_DEMO=1 npm --prefix web run build
 ```
 
 The Python calendar test invokes Node. The optional database integration test uses an isolated PostgreSQL instance when `PGLITE_MODULE` points to the PGlite module entry file. Research dependencies and replay commands are in the [research guide](research/README.md).

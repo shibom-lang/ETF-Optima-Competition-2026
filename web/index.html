@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="color-scheme" content="light">
-    <title>ETF Optima — Institutional Indian ETF Portfolio Optimizer</title>
+    <title>ETF Optima Competition — Portfolio Resilience Lab</title>
     <meta name="description"
         content="Institutional Modern Portfolio Theory engine for 11 major NSE ETF asset classes. Live prices, integer whole-share execution, cash remainder tracking, free vector PDF and Excel model.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -419,18 +419,18 @@
         <!-- ═══════════════════════════════════════════════════════ -->
         <section class="hero">
             <div class="container hero-content">
-                <div class="badge">NISM RA Series 15 Research Framework</div>
-                <h1 class="hero-title">Institutional Modern Portfolio Theory for Indian ETFs</h1>
+                <div class="badge">ETF Optima Competition · Portfolio research and validation</div>
+                <h1 class="hero-title">How would your ETF portfolio handle a market shock?</h1>
                 <p class="subtitle">
-                    Mathematical optimization engine mapping 11 liquid NSE ETF asset classes. Solves quadratic risk-return trade-offs, enforces integer whole-share execution constraints, and calculates unallocated rupee cash remainders.
+                    Set a budget, compare three portfolios and explore how a market crash or a reversal in one ETF could affect the value of your whole units.
                 </p>
                 <div class="hero-actions">
                     <a href="#calculator" class="btn btn-primary btn-cta-modern">
                         <span class="btn-cta-shimmer"></span>
-                        <span class="btn-cta-text">Open Execution Calculator</span>
+                        <span class="btn-cta-text">Set your budget</span>
                         <span class="btn-cta-arrow">→</span>
                     </a>
-                    <a href="/dashboard.html" class="btn btn-secondary">Live Board</a>
+                    <a href="#resilience" class="btn btn-secondary">Stress test your portfolio</a>
                     <a href="/compare.html" class="btn btn-secondary">Compare Studio</a>
                 </div>
 
@@ -589,7 +589,7 @@
 
                     <p id="calc-coverage" class="proj-note"></p><p id="amount-error" role="alert"></p><p id="saved-targets" hidden>Using saved weights at current prices. <button type="button" id="reset-targets" class="qa-btn">Use current model</button></p>
                     <div class="strategy-tabs">
-                        <button class="tab-btn active" id="tab-maxsharpe" onclick="switchTab('maxsharpe')">Max Sharpe (Optimal)</button>
+                        <button class="tab-btn active" id="tab-maxsharpe" onclick="switchTab('maxsharpe')">Max Sharpe</button>
                         <button class="tab-btn" id="tab-minvol" onclick="switchTab('minvol')">Min Volatility</button>
                         <button class="tab-btn" id="tab-equal" onclick="switchTab('equal')">Equal Weight</button>
                     </div>
@@ -603,6 +603,22 @@
                     </div>
                     <div id="saved-portfolios-list" class="saved-portfolios-strip" style="display:none;"></div>
 
+                    <section id="resilience" aria-labelledby="lab-title">
+                        <small>PORTFOLIO RESILIENCE LAB</small>
+                        <h2 id="lab-title">What if prices change?</h2>
+                        <p>Compare the same instant shock across three baskets. Prices change once, units and cash stay fixed. These illustrative scenarios have no assigned probability.</p>
+                        <label for="lab-select">Market scenario</label><br>
+                        <select id="lab-select"></select> <button type="button" class="qa-btn" id="lab-reset">Reset</button>
+                        <details id="lab-details"><summary>Adjust individual ETF prices</summary><div id="lab-controls"></div></details>
+                        <p id="lab-status" role="status"></p>
+                        <div id="lab-output" hidden>
+                            <div id="lab-cards" aria-live="polite"></div>
+                            <h3 id="lab-heading"></h3>
+                            <table><thead><tr><th>ETF</th><th>Invested</th><th>Shock</th><th>Change</th></tr></thead><tbody id="lab-rows"></tbody></table>
+                            <p id="lab-insight"></p>
+                            <p>Before fees and taxes. <a href="#report-section">Download this scenario in PDF or Excel</a></p>
+                        </div>
+                    </section>
                     <!-- MAX SHARPE ALLOCATION -->
                     <div id="alloc-maxsharpe" class="alloc-panel active">
                         <div id="kpi-container-maxsharpe"></div>
@@ -833,7 +849,7 @@
                     <div class="report-content">
                         <div>
                             <h2 class="section-title">Institutional Report &amp; Data Model Downloads</h2>
-                            <p style="font-size:13.5px;color:var(--ft-text-muted);margin-bottom:1rem;">Both files use your calculator selection, including estimated share counts and remaining cash.</p>
+                            <p style="font-size:13.5px;color:var(--ft-text-muted);margin-bottom:1rem;">Both files use your calculator selection, including estimated share counts, remaining cash and the selected stress scenario.</p>
                             <p id="report-selection" style="font-weight:600;margin-bottom:1rem"></p>
                             <ul class="report-features">
                                 <li>Target weights and whole-share purchases</li>
@@ -846,7 +862,7 @@
                     <div class="report-cta" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
                         <a id="generate-btn" href="#report-section" class="btn btn-primary" onclick="showGenerating(event)">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            Download Portfolio PDF (14 pages)
+                            Download Portfolio PDF (15 pages)
                         </a>
                         <a href="#" class="btn btn-secondary" id="excel-btn" onclick="downloadExcel(event)">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>

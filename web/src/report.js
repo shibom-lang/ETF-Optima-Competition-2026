@@ -1,3 +1,4 @@
+import { stress, preset } from './resilience.js';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import study from './validation.json' with {type:'json'};
 
@@ -68,7 +69,8 @@ export async function portfolioPDF(d) {
     ]);
     note(209,'Reading the report',['Pages 2 and 3 use your selected weights and capital. Pages 4 to 8 describe the market model.',
         'Pages 9 and 10 use dated historical studies. They do not forecast the selected basket.',
-        'Pages 11 to 14 cover the formulas, simulation, historical replay and glossary.']);
+        'Pages 11 to 14 cover the formulas, simulation, historical replay and glossary.',
+        'Page 15 stress tests your whole units under the selected price changes.']);
     start('Whole-share allocation','Target weights are applied before rounding down to whole units. All amounts are in INR.');
     table(652,['Ticker','Target','Price','Units','Invested','Actual'],d.rows.map(a=>[
         a.ticker,pct(100*a.pct),money(a.price),a.units,money(a.value),pct(100*a.value/d.amount)
@@ -302,6 +304,22 @@ export async function portfolioPDF(d) {
         'The projections assume a fixed rate. Actual results depend on changing prices, execution, spreads,',
         'tracking error, taxes and investment timing. Historical performance cannot guarantee future returns.',
         'The web solver and the separate Python research solver can differ on small allocations.'
+    ]);
+    const result = stress(d,d.scenario ?? preset(0));
+    start('Portfolio resilience',result.name+'   /   Illustrative instant price changes');
+    table(650,['Holding','Before (INR)','Shock','Change','After (INR)'],
+        result.rows.map(r=>[r.name,money(r.before),pct(r.shock),money(r.change),money(r.after)]),
+        [130,105,65,105,110],23);
+    note(342,'Value after shock    INR '+money(result.end),[
+        'Change    INR '+money(result.change)+'   /   '+pct(result.rate*100)+' of the starting budget.',
+        'Cash remains INR '+money(d.cashRemainder)+'. Units are unchanged. No fees, tax or rebalancing.',
+        result.recovery===null?'There is no remaining capital.':'Gain needed to restore starting capital    '+pct(result.recovery*100)
+    ]);
+    note(213,'Single-fund stress test',[
+        result.breach===null?'No individual holding can lose 10% of the budget alone.':
+            'With all other prices flat, a '+pct(result.breach*100)+' fall in '+result.largest+' costs 10% of capital.',
+        'Scenarios describe assumed moves. No probability or time horizon is implied.',
+        'Use the Resilience sheet in the workbook to inspect each price change.'
     ]);
     return doc.save();
 }

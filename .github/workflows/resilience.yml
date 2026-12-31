@@ -1,0 +1,17 @@
+name: Resilience and exports
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix web ci
+      - run: node --test tests/*.test.mjs
+      - run: npm --prefix web run build
+        env:
+          VITE_PUBLIC_DEMO: '1'

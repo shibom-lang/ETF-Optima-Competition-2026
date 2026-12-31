@@ -2,7 +2,7 @@
 const page = location.pathname.includes('dashboard') ? 'dashboard'
     : location.pathname.includes('compare') ? 'compare' : 'home';
 try {
-    if (navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
+    if (import.meta.env.VITE_PUBLIC_DEMO !== '1' && navigator.doNotTrack !== '1' && !navigator.globalPrivacyControl) {
         const day = new Date(Date.now() + 19800000).toISOString().slice(0,10);
         let visit = sessionStorage.getItem('etf-visit');
         if (!visit?.startsWith(day + '/')) {

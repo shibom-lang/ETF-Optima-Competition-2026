@@ -1,0 +1,20 @@
+#resilience{scroll-margin-top:92px;margin:24px 0;padding:clamp(15px,3vw,32px);border:1px solid #cfbba7;border-top:4px solid #00685e;background:#fff9f3;color:#102943;min-width:0}
+#resilience h2{font:700 clamp(26px,4vw,38px)/1.12 Newsreader,Georgia,serif;margin:6px 0 12px}
+#resilience p,#resilience summary,#resilience label{font:14px/1.55 Inter,sans-serif}
+#resilience small{color:#00685e;font-weight:700;letter-spacing:.1em}
+#lab-select{font:inherit;font-size:16px;width:100%;max-width:390px;padding:11px 8px;background:white;border:1px solid #ab9889;border-radius:4px;color:inherit;margin:10px 0}
+#resilience summary{cursor:pointer;font-weight:700;padding:10px 0}
+#lab-controls,#lab-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,242px),1fr))}
+#lab-controls label{display:grid;align-items:center;grid-template-columns:96px minmax(0,1fr) 48px;gap:5px;font-size:13px}
+#lab-controls input{width:100%;accent-color:#00685e}
+#lab-controls strong{text-align:right}
+#lab-cards article{padding:15px;border:1px solid #d9c9bf;display:grid;gap:6px;font-size:14px}
+#lab-cards .selected{border:2px solid #00685e;background:#e9f4f1}
+#lab-cards strong{font:700 25px Georgia,serif}
+#lab-heading,#lab-insight{margin:18px 0 8px}
+#lab-status{color:#536171;margin:8px 0 14px}
+#resilience table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+#resilience td,#resilience th{padding:8px 3px;text-align:right;border-bottom:1px solid #e2d5cc}
+#resilience :is(td,th):first-child{text-align:left}
+#resilience a{color:#00685e;text-decoration:underline;font-weight:700}
+@media(max-width:560px){#resilience table{font-size:12px}#resilience :is(td,th):nth-child(2){display:none}#resilience{scroll-margin-top:140px}}

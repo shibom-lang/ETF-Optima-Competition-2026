@@ -1,3 +1,4 @@
+import { stress, preset } from './resilience.js';
 import ExcelJS from 'exceljs';
 import study from './validation.json' with {type:'json'};
 
@@ -63,5 +64,20 @@ export async function workbook(d) {
     sheet('Stress tests',['Event window',...Object.values(rules)],
         Object.entries(study.events).map(([dates,row])=>[dates,...Object.keys(rules).map(k=>row[k])]),
         [null,percent,percent,percent]);
+    const result = stress(d,d.scenario ?? preset(0));
+    const page = sheet('Resilience',['Holding','Before (INR)','Shock','Change (INR)','After (INR)'],
+        result.rows.map((r,i)=>[r.name,r.before,r.shock/100,
+            {formula:'E'+(i+2)+'-B'+(i+2),result:r.change},
+            {formula:'ROUND(B'+(i+2)+'*(1+C'+(i+2)+'),2)',result:r.after}]),
+        [null,money,percent,money,money]);
+    const last=result.rows.length+1;
+    page.addRow(['Cash',d.cashRemainder,0,0,d.cashRemainder]);
+    page.addRow(['Portfolio',d.amount,null,{formula:'SUM(D2:D'+(last+1)+')',result:result.change},
+        {formula:'SUM(E2:E'+(last+1)+')',result:result.end}]);
+    for(let i=2;i<=last;i++) page.getCell('C'+i).dataValidation={type:'decimal',operator:'between',formulae:[-1,1],showErrorMessage:true,error:'Enter a shock between -100% and +100%.'};
+    page.addRow(['Initial scenario',result.name]);
+    page.addRow(['Assumptions','Whole units, unchanged cash, no fees or tax. Edit column C using percentages.']);
+    page.getColumn(1).width=26;
+    page.getColumn(2).width=34;
     return book.xlsx.writeBuffer();
 }

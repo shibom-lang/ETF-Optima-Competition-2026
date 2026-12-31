@@ -1,3 +1,5 @@
+import { setupLab } from './src/lab.js';
+import './src/lab.css';
 import { setupAccount } from './src/account.js';
 import { execute, reportData } from './src/basket.js';
 /* ─────────────────────────────────────────────────────────
@@ -228,6 +230,22 @@ function toggleQuantDrawer(key) {
 // ─── CALCULATOR RENDERING ENGINE (IN-PLACE DOM PATCHING) ───
 const mountedTabs = new Set();
 
+const lab = setupLab(() => renderCalculator());
+function renderLab(valid,coverage) {
+    if (!valid || !marketModel) {
+        lab.render(null,currentTab,valid ? 'Waiting for market data. Refresh if unavailable.' : 'Enter a valid budget above.');
+        return;
+    }
+    try {
+        const baskets = Object.fromEntries(['maxsharpe','minvol','equal'].map(key=>[
+            key, reportData(marketModel,key,currentAmount,savedTargets?.key===key?savedTargets.allocations:null,ETF_PRICES,cachedMarket)
+        ]));
+        lab.render(baskets,currentTab,coverage+' · Value after shock on '+fmtCurrencyExact(currentAmount));
+    } catch {
+        lab.render(null,currentTab,'Incomplete basket. Refresh prices to compare.');
+    }
+}
+
 function renderCalculator(keys = [currentTab]) {
     const input = document.getElementById('invest-amount');
     const valid = validCapital();
@@ -240,10 +258,11 @@ function renderCalculator(keys = [currentTab]) {
         ? (savedTargets ? 'Saved targets · ' : '') + PORTFOLIOS[currentTab].title + ' · ' + fmtCurrencyExact(Number(input.value))
         : 'Check the amount in the calculator.';
     document.querySelectorAll('.alloc-panel').forEach(el => el.style.display = valid ? '' : 'none');
-    if (!valid) return;
+    if (!valid) return renderLab(false,coverage);
     const amount = Number(input.value);
     if (!keys.includes(currentTab)) keys = [...keys, currentTab];
     currentAmount = amount;
+    renderLab(true,coverage);
 
     const wordsEl = document.getElementById('amount-in-words');
     if (wordsEl) wordsEl.textContent = formatIndianWords(amount);
@@ -804,6 +823,7 @@ async function downloadReport(event, format) {
     status.textContent = 'Preparing your ' + format.toUpperCase() + '…';
     try {
         const d = reportData(marketModel, currentTab, currentAmount, savedTargets?.allocations, ETF_PRICES, cachedMarket);
+        d.scenario = structuredClone(lab.scenario());
         const pdf = format === 'pdf';
         const bytes = pdf ? await (await import('./src/report.js')).portfolioPDF(d)
             : await (await import('./src/workbook.js')).workbook(d);
@@ -1003,6 +1023,12 @@ function applyHybridModelPayload(data, fromCache = false) {
 async function loadHybridModel() {
     const cached = readCache('etf_optima_hybrid_v8', 30 * 60 * 1000);
     if (cached) applyHybridModelPayload(cached, true);
+    else {
+        // Keep the calculator usable when upstream prices are unavailable.
+        fetch('/study-model.json').then(r=>r.json()).then(sample=>{
+            if (!marketModel) applyHybridModelPayload(sample,true);
+        }).catch(()=>{});
+    }
 
     try {
         const resp = await fetch('/api/compare?model=8');
@@ -1067,7 +1093,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     loadLivePrices();
     loadHybridModel();
-    initAuth();
+    if (import.meta.env.VITE_PUBLIC_DEMO === '1') {
+        document.getElementById('nav-auth-btn').style.display='none';
+        document.querySelector('.portfolio-save-bar').style.display='none';
+    } else initAuth();
 });
 
 // Expose globals for HTML event attributes

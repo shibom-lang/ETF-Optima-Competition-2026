@@ -4,6 +4,8 @@
 
 [Open the Resilience Lab](https://etf-optima-resilience-lab.vercel.app/#resilience) · [Sample PDF](web/public/MPT_Indian_ETF_Detailed_Report.pdf)
 
+[Technical report](docs/Technical-report.pdf) · [Project history](docs/Project-history.pdf) · [Codex evidence pack](docs/Codex-evidence.pdf)
+
 ## If my assumptions are wrong, how much could I lose?
 
 Choose a budget and an allocation rule. Select a market scenario or adjust individual fund prices. The lab shows the rupee impact on three whole-unit baskets, the contribution of each holding, the recovery needed and the single-fund fall that could cost 10% of the budget. Cash remains unchanged. PDF page 15 and the Excel Resilience sheet use the selected shock.
